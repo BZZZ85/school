@@ -3351,14 +3351,12 @@ function renderOverview() {
   const schools = state.schools.length;
   const events = state.events.length;
   let reg = 0, att = 0, site = 0, plan = 0;
-
   state.events.forEach((e) => {
     state.schools.forEach((s) => {
       reg += getCount(e.id, s.id);
       att += getAttended(e.id, s.id);
     });
   });
-  let site = 0, plan = 0;
   state.schools.forEach((s) => {
     site += getSiteCount(s);
     plan += getSitePlan(s);
