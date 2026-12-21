@@ -3350,7 +3350,7 @@ function deltaHtml(kind) {
 function renderOverview() {
   const schools = state.schools.length;
   const events = state.events.length;
-  let reg = 0, att = 0, site = 0, plan = 0, siteWithPlan = 0;
+  let reg = 0, att = 0, site = 0, plan = 0;
 
   state.events.forEach((e) => {
     state.schools.forEach((s) => {
@@ -3358,12 +3358,12 @@ function renderOverview() {
       att += getAttended(e.id, s.id);
     });
   });
+  let site = 0, plan = 0;
   state.schools.forEach((s) => {
     site += getSiteCount(s);
-    const p = getSitePlan(s);
-    if (p) { plan += p; siteWithPlan += getSiteCount(s); }
+    plan += getSitePlan(s);
   });
-  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  const planPct = plan ? Math.round(site / plan * 100) : null;
   const conv = reg ? Math.round(att / reg * 100) : null;
   const ss = schoolStats(state.events);
   const avg = schools && events
@@ -3904,14 +3904,13 @@ function copyDigest() {
       att += getAttended(e.id, s.id);
     });
   });
-  let site = 0, plan = 0, siteWithPlan = 0;
+  let site = 0, plan = 0;
   state.schools.forEach((s) => {
     site += getSiteCount(s);
-    const p = getSitePlan(s);
-    if (p) { plan += p; siteWithPlan += getSiteCount(s); }
+    plan += getSitePlan(s);
   });
   const conv = reg ? Math.round(att / reg * 100) : null;
-  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  const planPct = plan ? Math.round(site / plan * 100) : null;
 
   const lines = [
     'Сводка на ' + date,
@@ -6108,13 +6107,12 @@ function renderStats(events) {
       attended += getAttended(e.id, s.id);
     });
   });
-  let planTotal = 0, siteWithPlan = 0;
+  let planTotal = 0;
   schoolsList.forEach((s) => {
     siteTotal += getSiteCount(s);
-    const p = getSitePlan(s);
-    if (p) { planTotal += p; siteWithPlan += getSiteCount(s); }
+    planTotal += getSitePlan(s);
   });
-  const planPct = planTotal ? Math.round(siteWithPlan / planTotal * 100) : null;
+  const planPct = planTotal ? Math.round(siteTotal / planTotal * 100) : null;
   const conversion = registrations ? Math.round(attended / registrations * 100) : null;
   const ss = schoolStats(events);
   const avg = schools && events.length

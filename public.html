@@ -503,10 +503,10 @@ function calc() {
 /* ---------- ОБЗОР ---------- */
 function renderOverview() {
   const { schools, events, schoolRows } = calc();
-  let reg = 0, a = 0, site = 0, plan = 0, siteWithPlan = 0;
+  let reg = 0, a = 0, site = 0, plan = 0;
   events.forEach((e) => schools.forEach((s) => { reg += cnt(e.id, s.id); a += att(e.id, s.id); }));
-  schools.forEach((s) => { site += siteOf(s); const p = sitePlanOf(s); if (p) { plan += p; siteWithPlan += siteOf(s); } });
-  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  schools.forEach((s) => { site += siteOf(s); plan += sitePlanOf(s); });
+  const planPct = plan ? Math.round(site / plan * 100) : null;
   const conv = reg ? Math.round(a / reg * 100) : null;
   const avg = schools.length && events.length ? Math.round(schoolRows.reduce((x, r) => x + r.cov, 0) / schools.length) : null;
   const cards = [
@@ -737,10 +737,10 @@ function renderEventDetail() {
 /* ---------- ОТЧЁТЫ ---------- */
 function renderReports() {
   const { schools, events, schoolRows, eventRows } = calc();
-  let reg = 0, a = 0, site = 0, plan = 0, siteWithPlan = 0;
+  let reg = 0, a = 0, site = 0, plan = 0;
   events.forEach((e) => schools.forEach((s) => { reg += cnt(e.id, s.id); a += att(e.id, s.id); }));
-  schools.forEach((s) => { site += siteOf(s); const p = sitePlanOf(s); if (p) { plan += p; siteWithPlan += siteOf(s); } });
-  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  schools.forEach((s) => { site += siteOf(s); plan += sitePlanOf(s); });
+  const planPct = plan ? Math.round(site / plan * 100) : null;
   const conv = reg ? Math.round(a / reg * 100) : null;
   const avg = schools.length && events.length ? Math.round(schoolRows.reduce((x, r) => x + r.cov, 0) / schools.length) : null;
   const cards = [
