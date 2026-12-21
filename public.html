@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Учёт участия школ — Движение Первых</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23005fb8'/%3E%3Cpath d='M8 24V15M13.5 24V9M19 24V18M24.5 24V12' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -181,14 +181,70 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:p
   html,body{height:auto}
   .app{flex-direction:column;height:auto;overflow:visible}
   .workspace{height:auto;overflow:visible}
-  .sidebar{width:100%;height:auto;flex-direction:row;align-items:center;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-  .side-head{padding:0 6px 0 0}.side-head .titles{display:none}
-  .side-nav{flex-direction:row;flex:1}
-  .nav-label{display:none}
-  .side-foot{margin:0 0 0 auto;padding:0;border:0}.side-foot .sync-badge{display:none}
-  main{padding:0 14px 28px;overflow:visible}
-  .panel-head{position:static;padding:16px 0 10px}
-  .stat .v{font-size:22px}
+  .sidebar{width:100%;height:auto;flex-direction:row;align-items:center;padding:6px 8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;gap:2px;background:var(--bg)}
+  .side-head{padding:0 4px 0 0}.side-head .titles{display:none}
+  .side-nav{flex-direction:row;gap:2px;flex:1;min-width:0;overflow-x:auto}
+  .tab{width:auto;flex:none;height:38px;padding:0 10px;gap:6px}
+  .nav-label{display:inline;font-size:12.5px}
+  .tab.active::before{display:none}
+  .tab.active{background:var(--accent-soft)}
+  .side-foot{display:none}
+  main{padding:0 10px 24px;overflow:visible}
+  .panel-head{position:static;padding:14px 0 8px}
+  .panel-head h2{font-size:20px}
+  .card{padding:12px;border-radius:10px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:6px}
+  .stat{padding:10px 12px}
+  .stat .v{font-size:20px}
+  .stat .k{font-size:11px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .toolbar .input,.toolbar select.input{width:100%;min-width:0;flex:1 1 auto}
+  .input{font-size:16px;height:38px}
+  select.input{font-size:16px}
+  .btn{height:40px;font-size:14px}
+  .pager{justify-content:center}
+  .ov-grid{grid-template-columns:1fr}
+  .donut-wrap{justify-content:center}
+  .donut-svg{width:120px;height:120px}
+  .ov-svg{height:150px}
+}
+@media(max-width:700px){
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:8px 10px}
+  .tbl tbody tr:hover{background:var(--card)}
+  .tbl td{border:0;padding:4px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:right}
+  .tbl td::before{content:attr(data-label);color:var(--muted);font-size:12px;flex:none;text-align:left}
+  .tbl td.num{text-align:right}
+  .tbl td:empty{display:none}
+  .tbl tr.territory-group{background:var(--hover-strong);border:0;padding:6px 10px;margin:10px 0 6px}
+  .tbl tr.territory-group td{display:block;padding:0;text-align:left}
+  .tbl tr.territory-group td::before{display:none}
+  .tbl tr.territory-group.group-city{background:var(--accent-soft)}
+  .tbl tr.territory-group.group-district{background:var(--red-soft)}
+  .tbl td[data-label="Школа"],.tbl td[data-label="Мероприятие"]{font-weight:650;font-size:14px;border-bottom:1px solid var(--line-2);padding-bottom:6px;margin-bottom:4px;justify-content:flex-start;text-align:left}
+  .tbl td[data-label="Школа"]::before,.tbl td[data-label="Мероприятие"]::before{display:none}
+  .tbl td[data-label="#"]{display:none}
+  .tbl td .bar{min-width:60px}
+  .tbl td .rank{display:none}
+  .tbl td[colspan]{display:block;text-align:center}
+  .tbl td[colspan]::before{display:none}
+  .empty{padding:18px 10px}
+}
+@media(max-width:480px){
+  .sidebar{padding:4px 6px}
+  .side-head{display:none}
+  .tab{padding:0 8px;gap:4px}
+  .nav-ico{width:16px;height:16px}
+  .nav-label{font-size:12px}
+  .count{font-size:10px;padding:1px 5px}
+  main{padding:0 8px 22px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:5px}
+  .stat .v{font-size:18px}
+  .card{padding:10px}
+  .panel-head h2{font-size:18px}
+  .tbl tr{padding:6px 8px}
+  .tbl td{font-size:13px}
 }
 </style>
 </head>
@@ -224,8 +280,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:p
     </nav>
     <div class="side-foot">
       <span class="sync-badge" id="syncBadge">Загрузка…</span>
-    </div>
-  </aside>
+    </div>  </aside>
 
   <div class="workspace">
     <main>
@@ -502,7 +557,7 @@ function renderOverview() {
 
   const top = schoolRows.slice().sort((x, y) => (y.cov - x.cov) || (y.reg - x.reg)).slice(0, 5);
   $('#ovTop').innerHTML = top.length
-    ? top.map((r) => '<tr data-open-school="' + r.s.id + '"><td>' + esc(r.s.name) + '</td><td class="num">' + (events.length ? r.cov + '%' : '—') + '</td><td class="num">' + r.reg + '</td></tr>').join('')
+    ? top.map((r) => '<tr data-open-school="' + r.s.id + '"><td data-label="Школа">' + esc(r.s.name) + '</td><td class="num" data-label="Охват">' + (events.length ? r.cov + '%' : '—') + '</td><td class="num" data-label="Регистраций">' + r.reg + '</td></tr>').join('')
     : '<tr><td colspan="3" class="empty">Пока нет данных.</td></tr>';
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -516,7 +571,7 @@ function renderOverview() {
         if (x.days < 0) { label = 'просрочен'; cls = 'deadline-warn'; }
         else if (x.days === 0) { label = 'сегодня'; cls = 'deadline-warn'; }
         else label = 'через ' + x.days + ' дн.';
-        return '<tr data-open-event="' + x.e.id + '"><td>' + esc(x.e.name) + '</td><td>' + esc(fmtDate(x.e.deadline)) + '</td><td class="' + cls + '">' + label + '</td></tr>';
+        return '<tr data-open-event="' + x.e.id + '"><td data-label="Мероприятие">' + esc(x.e.name) + '</td><td data-label="Дедлайн">' + esc(fmtDate(x.e.deadline)) + '</td><td class="' + cls + '" data-label="Осталось">' + label + '</td></tr>';
       }).join('')
     : '<tr><td colspan="3" class="empty">Ближайших дедлайнов нет.</td></tr>';
 
@@ -559,10 +614,10 @@ function renderSchools() {
   $('#schoolListHint').textContent = rows.length + ' из ' + schoolRows.length;
   $('#schoolsTable').innerHTML = rows.length
     ? rows.map((r, i) =>
-        '<tr data-open-school="' + r.s.id + '"><td><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
-        '<td>' + esc(r.s.name) + '</td><td>' + esc(terr(r.s)) + '</td>' +
-        '<td class="num">' + r.site + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td>' +
-        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
+        '<tr data-open-school="' + r.s.id + '"><td data-label="#"><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
+        '<td data-label="Школа">' + esc(r.s.name) + '</td><td data-label="Территория">' + esc(terr(r.s)) + '</td>' +
+        '<td class="num" data-label="На сайте">' + r.site + '</td><td class="num" data-label="Регистраций">' + r.reg + '</td><td class="num" data-label="Участвовало">' + r.att + '</td>' +
+        '<td data-label="Охват"><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
       ).join('')
     : '<tr><td colspan="7" class="empty">' + (schoolRows.length ? 'Ничего не найдено' : 'Данных пока нет') + '</td></tr>';
   renderSchoolDetail();
@@ -594,11 +649,11 @@ function renderSchoolDetail() {
     '<div class="card"><div class="card-head"><h3>Мероприятия, где участвует школа</h3></div><div class="table-wrap"><table class="tbl">' +
       '<thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th>Статус</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead><tbody>' +
       (evsWithData.length ? evsWithData.map((e) =>
-        '<tr data-open-event="' + e.id + '"><td>' + esc(e.name) + '</td>' +
-        '<td><span class="badge ' + (LEVEL_CLASS[e.level] || 'lvl-other') + '">' + esc(e.level || 'другое') + '</span></td>' +
-        '<td>' + esc(evRange(e)) + '</td>' +
-        '<td><span class="pill ' + st(e.id, s.id) + '">' + esc(STATUS[st(e.id, s.id)]) + '</span></td>' +
-        '<td class="num">' + pln(e.id, s.id) + '</td><td class="num">' + cnt(e.id, s.id) + '</td><td class="num">' + att(e.id, s.id) + '</td></tr>'
+        '<tr data-open-event="' + e.id + '"><td data-label="Мероприятие">' + esc(e.name) + '</td>' +
+        '<td data-label="Уровень"><span class="badge ' + (LEVEL_CLASS[e.level] || 'lvl-other') + '">' + esc(e.level || 'другое') + '</span></td>' +
+        '<td data-label="Дата">' + esc(evRange(e)) + '</td>' +
+        '<td data-label="Статус"><span class="pill ' + st(e.id, s.id) + '">' + esc(STATUS[st(e.id, s.id)]) + '</span></td>' +
+        '<td class="num" data-label="План заявок">' + pln(e.id, s.id) + '</td><td class="num" data-label="Регистраций">' + cnt(e.id, s.id) + '</td><td class="num" data-label="Участвовало">' + att(e.id, s.id) + '</td></tr>'
       ).join('') : '<tr><td colspan="7" class="empty">У школы пока нет отметок.</td></tr>') +
       '</tbody></table></div></div>';
 }
@@ -636,9 +691,9 @@ function renderEvents() {
   $('#eventListHint').textContent = rows.length + ' из ' + events.length;
   $('#eventsTable').innerHTML = slice.length
     ? slice.map((r) =>
-        '<tr data-open-event="' + r.e.id + '"><td>' + esc(r.e.name) + (r.e.project ? ' <span class="badge">' + esc(r.e.project) + '</span>' : '') + '</td>' +
-        '<td><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
-        '<td>' + esc(evRange(r.e)) + '</td><td class="num">' + r.part + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td></tr>'
+        '<tr data-open-event="' + r.e.id + '"><td data-label="Мероприятие">' + esc(r.e.name) + (r.e.project ? ' <span class="badge">' + esc(r.e.project) + '</span>' : '') + '</td>' +
+        '<td data-label="Уровень"><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
+        '<td data-label="Дата">' + esc(evRange(r.e)) + '</td><td class="num" data-label="Школ">' + r.part + '</td><td class="num" data-label="Регистраций">' + r.reg + '</td><td class="num" data-label="Участвовало">' + r.att + '</td></tr>'
       ).join('')
     : '<tr><td colspan="6" class="empty">' + (events.length ? 'Ничего не найдено' : 'Данных пока нет') + '</td></tr>';
   $('#evInfo').textContent = rows.length ? 'Показано ' + (ui.eventPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (ui.eventPage + 1) * PAGE_SIZE) + ' из ' + rows.length : 'Нет мероприятий';
@@ -672,9 +727,9 @@ function renderEventDetail() {
     '<div class="card"><div class="card-head"><h3>Школы</h3></div><div class="table-wrap"><table class="tbl">' +
       '<thead><tr><th>Школа</th><th>Статус</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead><tbody>' +
       (list.length ? list.map((s) =>
-        '<tr data-open-school="' + s.id + '"><td>' + esc(s.name) + '</td>' +
-        '<td><span class="pill ' + st(ev.id, s.id) + '">' + esc(STATUS[st(ev.id, s.id)]) + '</span></td>' +
-        '<td class="num">' + pln(ev.id, s.id) + '</td><td class="num">' + cnt(ev.id, s.id) + '</td><td class="num">' + att(ev.id, s.id) + '</td></tr>'
+        '<tr data-open-school="' + s.id + '"><td data-label="Школа">' + esc(s.name) + '</td>' +
+        '<td data-label="Статус"><span class="pill ' + st(ev.id, s.id) + '">' + esc(STATUS[st(ev.id, s.id)]) + '</span></td>' +
+        '<td class="num" data-label="План заявок">' + pln(ev.id, s.id) + '</td><td class="num" data-label="Регистраций">' + cnt(ev.id, s.id) + '</td><td class="num" data-label="Участвовало">' + att(ev.id, s.id) + '</td></tr>'
       ).join('') : '<tr><td colspan="5" class="empty">Отметок по школам нет.</td></tr>') +
       '</tbody></table></div></div>';
 }
@@ -711,11 +766,11 @@ function renderReports() {
     const cls = k === 'Город' ? 'group-city' : k === 'Район' ? 'group-district' : '';
     html += '<tr class="territory-group ' + cls + '"><td colspan="10"><span class="group-badge">' + esc(k) + '</span><span class="group-count">' + list.length + ' ' + plural(list.length, 'школа', 'школы', 'школ') + '</span></td></tr>';
     list.forEach((r, i) => {
-      html += '<tr data-open-school="' + r.s.id + '"><td><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
-        '<td>' + esc(r.s.name) + '</td><td class="num">' + r.site + '</td><td class="num">' + r.plan + '</td>' +
-        '<td class="num">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
-        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td>' +
-        '<td class="num">' + r.planApps + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td><td class="num">' + r.win + '</td></tr>';
+      html += '<tr data-open-school="' + r.s.id + '"><td data-label="#"><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
+        '<td data-label="Школа">' + esc(r.s.name) + '</td><td class="num" data-label="На сайте">' + r.site + '</td><td class="num" data-label="План">' + r.plan + '</td>' +
+        '<td class="num" data-label="Вып., %">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
+        '<td data-label="Охват"><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td>' +
+        '<td class="num" data-label="План заявок">' + r.planApps + '</td><td class="num" data-label="Регистраций">' + r.reg + '</td><td class="num" data-label="Участвовало">' + r.att + '</td><td class="num" data-label="Призёр">' + r.win + '</td></tr>';
     });
   });
   $('#repSchools').innerHTML = html || '<tr><td colspan="10" class="empty">Данных пока нет</td></tr>';
@@ -734,8 +789,8 @@ function renderReports() {
   });
   $('#repTerritories').innerHTML = tkeys.length ? tkeys.map((k) => {
     const t = tm.get(k), av = t.schools ? Math.round(t.covSum / t.schools) : 0;
-    return '<tr><td>' + esc(k) + '</td><td class="num">' + t.schools + '</td><td class="num">' + t.site + '</td><td class="num">' + t.reg + '</td><td class="num">' + t.att + '</td>' +
-      '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
+    return '<tr><td data-label="Территория">' + esc(k) + '</td><td class="num" data-label="Школ">' + t.schools + '</td><td class="num" data-label="На сайте">' + t.site + '</td><td class="num" data-label="Регистраций">' + t.reg + '</td><td class="num" data-label="Участвовало">' + t.att + '</td>' +
+      '<td data-label="Средний охват"><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
   }).join('') : '<tr><td colspan="6" class="empty">Данных пока нет</td></tr>';
 
   // levels
@@ -749,8 +804,8 @@ function renderReports() {
   const lkeys = Array.from(lm.keys()).sort((x, y) => (lorder.indexOf(x) === -1 ? 99 : lorder.indexOf(x)) - (lorder.indexOf(y) === -1 ? 99 : lorder.indexOf(y)));
   $('#repLevels').innerHTML = lkeys.length ? lkeys.map((k) => {
     const t = lm.get(k), av = t.count ? Math.round(t.covSum / t.count) : 0;
-    return '<tr><td><span class="badge ' + (LEVEL_CLASS[k] || 'lvl-other') + '">' + esc(k) + '</span></td><td class="num">' + t.count + '</td><td class="num">' + t.reg + '</td><td class="num">' + t.att + '</td>' +
-      '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
+    return '<tr><td data-label="Уровень"><span class="badge ' + (LEVEL_CLASS[k] || 'lvl-other') + '">' + esc(k) + '</span></td><td class="num" data-label="Мероприятий">' + t.count + '</td><td class="num" data-label="Регистраций">' + t.reg + '</td><td class="num" data-label="Участвовало">' + t.att + '</td>' +
+      '<td data-label="Средний охват"><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
   }).join('') : '<tr><td colspan="5" class="empty">Данных пока нет</td></tr>';
 
   // events table paginated
@@ -767,11 +822,11 @@ function renderRepEvents() {
   const slice = rows.slice(ui.repPage * PAGE_SIZE, ui.repPage * PAGE_SIZE + PAGE_SIZE);
   $('#repEvents').innerHTML = slice.length
     ? slice.map((r) =>
-        '<tr data-open-event="' + r.e.id + '"><td>' + esc(r.e.name) + '</td>' +
-        '<td><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
-        '<td>' + esc(evRange(r.e)) + '</td><td class="num">' + r.part + ' из ' + schools.length + '</td>' +
-        '<td class="num">' + r.plan + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td>' +
-        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
+        '<tr data-open-event="' + r.e.id + '"><td data-label="Мероприятие">' + esc(r.e.name) + '</td>' +
+        '<td data-label="Уровень"><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
+        '<td data-label="Дата">' + esc(evRange(r.e)) + '</td><td class="num" data-label="Школ участвовало">' + r.part + ' из ' + schools.length + '</td>' +
+        '<td class="num" data-label="План">' + r.plan + '</td><td class="num" data-label="Регистраций">' + r.reg + '</td><td class="num" data-label="Участвовало">' + r.att + '</td>' +
+        '<td data-label="Охват"><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
       ).join('')
     : '<tr><td colspan="8" class="empty">' + (rows.length ? 'Нет мероприятий' : 'Данных пока нет') + '</td></tr>';
   $('#repInfo').textContent = rows.length ? 'Показано ' + (ui.repPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (ui.repPage + 1) * PAGE_SIZE) + ' из ' + rows.length : '';
@@ -803,6 +858,7 @@ function switchTab(tab) {
   $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + tab));
   const mainEl = $('main');
   if (mainEl) mainEl.scrollTop = 0;
+  window.scrollTo(0, 0);
   renderAll();
 }
 
@@ -813,6 +869,7 @@ function openSchool(id) {
   $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-schools'));
   renderSchools();
   const mainEl = $('main'); if (mainEl) mainEl.scrollTop = 0;
+  window.scrollTo(0, 0);
 }
 
 function openEvent(id) {
@@ -822,6 +879,7 @@ function openEvent(id) {
   $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-events'));
   renderEvents();
   const mainEl = $('main'); if (mainEl) mainEl.scrollTop = 0;
+  window.scrollTo(0, 0);
 }
 
 function bind() {

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>
 /* На GitHub Pages корневая ссылка показывает витрину для школ.
@@ -1348,6 +1348,102 @@ html[data-theme="light"] .stat .k{color:#3d4a63}
 /* =========================================================
    End premium layer
    ========================================================= */
+
+/* =========================================================
+   Mobile adaptation (admin)
+   ========================================================= */
+@media(max-width:900px){
+  .sidebar{flex-wrap:wrap;padding:6px 8px 4px;overflow:visible}
+  .side-head{padding:0 4px 0 0}
+  .side-nav{flex-direction:row;gap:2px;flex:1;min-width:0;overflow-x:auto}
+  .side-nav .tab{height:36px;padding:0 10px;gap:6px}
+  .nav-label{display:inline;font-size:12.5px}
+  .side-nav .tab.active::before{display:none}
+  .side-nav .tab.active{background:var(--accent-soft)}
+  .side-foot{width:100%;margin:4px 0 0;flex-direction:row;gap:4px;padding:4px 0 0;border-top:1px solid var(--line);overflow-x:auto}
+  .side-action{width:auto;height:30px;padding:0 8px;justify-content:flex-start;gap:6px;flex:none}
+  .side-action .btn-label{display:inline;font-size:12px;white-space:nowrap}
+  .side-foot .save-state{display:none}
+  .workspace main{padding:0 10px 24px}
+  .panel-head{padding:14px 0 8px}
+  .panel-head h2{font-size:20px}
+  .card{padding:12px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:6px}
+  .stat{padding:10px 12px}
+  .stat .v{font-size:20px}
+  .stat .k{font-size:11px}
+  .input{font-size:16px;height:38px}
+  .btn{height:38px}
+  .btn-sm{height:32px}
+  .dialog{width:calc(100vw - 16px);max-width:none}
+  .event-form{grid-template-columns:1fr}
+  .ov-grid{grid-template-columns:1fr}
+  .donut-svg{width:120px;height:120px}
+  .ov-svg{height:150px}
+  .tbl th,.tbl td{padding:6px 8px;font-size:12px}
+  .matrix thead th,.matrix tbody th{max-width:120px}
+  .report-toolbar .field{flex:1 1 100%;min-width:0}
+  .report-toolbar select.input{width:100%}
+  .report-toolbar .row{margin-top:0}
+}
+@media(max-width:600px){
+  .side-head{display:none}
+  .side-nav .tab{padding:0 8px;gap:4px}
+  .nav-label{font-size:12px}
+  .panel-head h2{font-size:18px}
+  .card{padding:10px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:5px}
+  .stat .v{font-size:18px}
+  .row{gap:6px}
+  .list-toolbar{gap:6px}
+  .search{max-width:none;width:100%}
+  .contact-input{width:100%}
+  .site-input{width:80px}
+  .part-table tr{padding:6px}
+  .part-table td .input{max-width:150px}
+  .dialog-inner{padding:16px}
+  .dialog h3{font-size:17px}
+  .events{grid-template-columns:1fr}
+  .school-list li{flex-wrap:wrap;row-gap:6px}
+  .school-list .s-name{flex:1 1 100%;white-space:normal;text-align:left}
+  .school-list .s-meta{display:none}
+  .school-list .site-input{width:70px}
+  .report-toolbar .row{margin-top:0}
+  .matrix thead th,.matrix tbody th{max-width:90px}
+  .donut-wrap{justify-content:center}
+}
+
+/* таблицы-отчёты в карточки на телефоне */
+@media(max-width:700px){
+  .tbl:not(.part-table) thead{display:none}
+  .tbl:not(.part-table),.tbl:not(.part-table) tbody,.tbl:not(.part-table) tr,.tbl:not(.part-table) td{display:block;width:100%}
+  .tbl:not(.part-table) tr{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:8px 10px}
+  .tbl:not(.part-table) tbody tr:hover{background:var(--card)}
+  .tbl:not(.part-table) td{border:0;padding:4px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:right}
+  .tbl:not(.part-table) td::before{content:attr(data-label);color:var(--muted);font-size:12px;flex:none;text-align:left}
+  .tbl:not(.part-table) td.numcell{text-align:right}
+  .tbl:not(.part-table) td:empty{display:none}
+  .tbl:not(.part-table) td[data-label="Школа"],.tbl:not(.part-table) td[data-label="Мероприятие"],
+  .tbl:not(.part-table) td[data-label="Территория"],.tbl:not(.part-table) td[data-label="Тип"],
+  .tbl:not(.part-table) td[data-label="Уровень"],.tbl:not(.part-table) td[data-label="Проект"],
+  .tbl:not(.part-table) td[data-label="Квартал"],.tbl:not(.part-table) td[data-label="Год"],
+  .tbl:not(.part-table) td[data-label="Показатель"]{font-weight:650;font-size:14px;border-bottom:1px solid var(--line-2);padding-bottom:6px;margin-bottom:4px;justify-content:flex-start;text-align:left}
+  .tbl:not(.part-table) td[data-label="Школа"]::before,.tbl:not(.part-table) td[data-label="Мероприятие"]::before,
+  .tbl:not(.part-table) td[data-label="Территория"]::before,.tbl:not(.part-table) td[data-label="Тип"]::before,
+  .tbl:not(.part-table) td[data-label="Уровень"]::before,.tbl:not(.part-table) td[data-label="Проект"]::before,
+  .tbl:not(.part-table) td[data-label="Квартал"]::before,.tbl:not(.part-table) td[data-label="Год"]::before,
+  .tbl:not(.part-table) td[data-label="Показатель"]::before{display:none}
+  .tbl:not(.part-table) td[data-label="#"]{display:none}
+  .tbl:not(.part-table) td[data-label="Школа"] .s-name{white-space:normal;text-align:left}
+  .tbl:not(.part-table) tr.territory-group{background:var(--hover-strong);border:0;padding:6px 10px;margin:10px 0 6px}
+  .tbl:not(.part-table) tr.territory-group td{display:block;padding:0;text-align:left}
+  .tbl:not(.part-table) tr.territory-group td::before{display:none}
+  .tbl:not(.part-table) tr.territory-group.group-city{background:var(--accent-soft)}
+  .tbl:not(.part-table) tr.territory-group.group-district{background:var(--danger-soft)}
+  .tbl:not(.part-table) td[colspan]{display:block;text-align:center}
+  .tbl:not(.part-table) td[colspan]::before{display:none}
+  .tbl:not(.part-table) .matrix-wrap{overflow:auto}
+}
 
 @media (prefers-reduced-motion: reduce){
   *{animation:none!important;transition:none!important}
@@ -3286,9 +3382,9 @@ function renderOverview() {
         else if (it.days === 0) { label = 'сегодня'; cls = 'deadline-warn'; }
         else label = 'через ' + it.days + ' дн.';
         return '<tr data-ov-event="' + it.e.id + '">' +
-          '<td>' + esc(it.e.name) + '</td>' +
-          '<td>' + esc(fmtDate(it.e.deadline)) + '</td>' +
-          '<td class="' + cls + '">' + label + '</td></tr>';
+          '<td data-label="Мероприятие">' + esc(it.e.name) + '</td>' +
+          '<td data-label="Дедлайн">' + esc(fmtDate(it.e.deadline)) + '</td>' +
+          '<td class="' + cls + '" data-label="Осталось">' + label + '</td></tr>';
       }).join('')
     : '<tr><td colspan="3" class="empty">Ближайших дедлайнов нет.</td></tr>';
 
@@ -3358,9 +3454,9 @@ function renderOverview() {
   $('#ovTop').innerHTML = top.length
     ? top.map((r) =>
         '<tr data-ov-school="' + r.school.id + '">' +
-          '<td>' + esc(r.school.name) + '</td>' +
-          '<td class="numcell">' + (events ? r.coverage + '%' : '—') + '</td>' +
-          '<td class="numcell">' + r.registrations + '</td></tr>'
+          '<td data-label="Школа">' + esc(r.school.name) + '</td>' +
+          '<td class="numcell" data-label="Охват">' + (events ? r.coverage + '%' : '—') + '</td>' +
+          '<td class="numcell" data-label="Регистраций">' + r.registrations + '</td></tr>'
       ).join('')
     : '<tr><td colspan="3" class="empty">Пока нет данных.</td></tr>';
 
@@ -4145,16 +4241,16 @@ function renderSchoolDetail() {
         const lvlClass = LEVEL_CLASS[lvl] || 'lvl-other';
         const plan = getPlan(r.e.id, school.id);
         return '<tr>' +
-          '<td>' + esc(r.e.name) + '</td>' +
-          '<td><span class="badge ' + lvlClass + '">' + esc(lvl) + '</span></td>' +
-          '<td>' + esc(eventRange(r.e)) + '</td>' +
-          '<td><span class="status-pill ' + r.st + '">' + esc(STATUS[r.st].label) + '</span></td>' +
-          '<td class="count-cell"><input class="input count-input" type="number" min="0" step="1" inputmode="numeric" ' +
+          '<td data-label="Мероприятие">' + esc(r.e.name) + '</td>' +
+          '<td data-label="Уровень"><span class="badge ' + lvlClass + '">' + esc(lvl) + '</span></td>' +
+          '<td data-label="Дата">' + esc(eventRange(r.e)) + '</td>' +
+          '<td data-label="Статус"><span class="status-pill ' + r.st + '">' + esc(STATUS[r.st].label) + '</span></td>' +
+          '<td class="count-cell" data-label="План заявок"><input class="input count-input" type="number" min="0" step="1" inputmode="numeric" ' +
             'data-sd-plan="' + r.e.id + '" value="' + (plan ? plan : '') + '" placeholder="0" title="План заявок от школы на это мероприятие"></td>' +
-          '<td class="numcell">' + r.reg + '</td>' +
-          '<td class="numcell">' + r.att + '</td>' +
-          '<td class="report-cell">' + (getReported(r.e.id, school.id) ? '✓' : '') + '</td>' +
-          '<td class="sd-note">' + (r.note ? esc(r.note) : '') + '</td>' +
+          '<td class="numcell" data-label="Регистраций">' + r.reg + '</td>' +
+          '<td class="numcell" data-label="Участвовало">' + r.att + '</td>' +
+          '<td class="report-cell" data-label="Отчёт">' + (getReported(r.e.id, school.id) ? '✓' : '') + '</td>' +
+          '<td class="sd-note" data-label="Комментарий">' + (r.note ? esc(r.note) : '') + '</td>' +
           '</tr>';
       }).join('')
     : '<tr><td colspan="9" class="empty">' +
@@ -5221,13 +5317,13 @@ function renderEventDetail() {
         const note = getNote(ev.id, school.id);
         const reported = getReported(ev.id, school.id);
         return '<tr>' +
-          '<td><button class="s-name" data-open-school="' + school.id + '" type="button" title="Открыть карточку школы">' + esc(school.name) + '</button></td>' +
-          '<td><span class="status-pill ' + st + '">' + esc(STATUS[st].label) + '</span></td>' +
-          '<td class="numcell">' + getPlan(ev.id, school.id) + '</td>' +
-          '<td class="numcell">' + reg + '</td>' +
-          '<td class="numcell">' + att + '</td>' +
-          '<td class="report-cell">' + (reported ? '✓' : '') + '</td>' +
-          '<td class="sd-note">' + (note ? esc(note) : '') + '</td>' +
+          '<td data-label="Школа"><button class="s-name" data-open-school="' + school.id + '" type="button" title="Открыть карточку школы">' + esc(school.name) + '</button></td>' +
+          '<td data-label="Статус"><span class="status-pill ' + st + '">' + esc(STATUS[st].label) + '</span></td>' +
+          '<td class="numcell" data-label="План заявок">' + getPlan(ev.id, school.id) + '</td>' +
+          '<td class="numcell" data-label="Регистраций">' + reg + '</td>' +
+          '<td class="numcell" data-label="Участвовало">' + att + '</td>' +
+          '<td class="report-cell" data-label="Отчёт">' + (reported ? '✓' : '') + '</td>' +
+          '<td class="sd-note" data-label="Комментарий">' + (note ? esc(note) : '') + '</td>' +
           '</tr>';
       }).join('')
     : '<tr><td colspan="7" class="empty">' +
@@ -6139,17 +6235,17 @@ function renderSchoolReport(events) {
     list.forEach((r, i) => {
       const rank = i + 1;
       html += '<tr data-school="' + r.school.id + '">' +
-        '<td><span class="rank' + (ui.sortSchools.key === 'coverage' && rank <= 3 ? ' r' + rank : '') + '">' + rank + '</span></td>' +
-        '<td>' + esc(r.school.name) + '</td>' +
-        '<td class="numcell">' + r.site + '</td>' +
-        '<td class="numcell">' + r.plan + '</td>' +
-        '<td class="numcell">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
-        '<td>' + coverageCell(r.coverage, events.length > 0) + '</td>' +
-        '<td class="numcell">' + r.planApps + '</td>' +
-        '<td class="numcell">' + r.registrations + '</td>' +
-        '<td class="numcell">' + r.attended + '</td>' +
-        '<td class="numcell">' + r.participatedAll + '</td>' +
-        '<td class="numcell">' + r.winner + '</td>' +
+        '<td data-label="#"><span class="rank' + (ui.sortSchools.key === 'coverage' && rank <= 3 ? ' r' + rank : '') + '">' + rank + '</span></td>' +
+        '<td data-label="Школа">' + esc(r.school.name) + '</td>' +
+        '<td class="numcell" data-label="На сайте">' + r.site + '</td>' +
+        '<td class="numcell" data-label="План">' + r.plan + '</td>' +
+        '<td class="numcell" data-label="Вып., %">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
+        '<td data-label="Охват">' + coverageCell(r.coverage, events.length > 0) + '</td>' +
+        '<td class="numcell" data-label="План заявок">' + r.planApps + '</td>' +
+        '<td class="numcell" data-label="Регистраций">' + r.registrations + '</td>' +
+        '<td class="numcell" data-label="Участвовало">' + r.attended + '</td>' +
+        '<td class="numcell" data-label="Событий">' + r.participatedAll + '</td>' +
+        '<td class="numcell" data-label="Призёр">' + r.winner + '</td>' +
         '</tr>';
     });
   });
@@ -6200,8 +6296,8 @@ function renderCompareSchools(events) {
     ['Призёр', (r) => r.winner]
   ];
   body.innerHTML = defs.map(([label, get]) =>
-    '<tr><td>' + label + '</td>' +
-    chosen.map((r) => '<td class="numcell">' + (r ? get(r) : '—') + '</td>').join('') +
+    '<tr><td data-label="Показатель">' + label + '</td>' +
+    chosen.map((r, i) => '<td class="numcell" data-label="' + (chosen[i] ? esc(chosen[i].school.name) : 'Школа ' + (i + 1)) + '">' + (r ? get(r) : '—') + '</td>').join('') +
     '</tr>'
   ).join('');
 }
@@ -6240,13 +6336,13 @@ function renderTerritories(events) {
         const m = map[key];
         const avg = m.schools ? Math.round(m.covSum / m.schools) : 0;
         const planPct = m.plan ? Math.round(m.site / m.plan * 100) : null;
-        return '<tr><td>' + esc(key) + '</td>' +
-          '<td class="numcell">' + m.schools + '</td>' +
-          '<td class="numcell">' + m.site + '</td>' +
-          '<td class="numcell">' + (planPct === null ? '—' : planPct + '%') + '</td>' +
-          '<td class="numcell">' + m.reg + '</td>' +
-          '<td class="numcell">' + m.att + '</td>' +
-          '<td>' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td></tr>';
+        return '<tr><td data-label="Территория">' + esc(key) + '</td>' +
+          '<td class="numcell" data-label="Школ">' + m.schools + '</td>' +
+          '<td class="numcell" data-label="На сайте">' + m.site + '</td>' +
+          '<td class="numcell" data-label="Вып. плана">' + (planPct === null ? '—' : planPct + '%') + '</td>' +
+          '<td class="numcell" data-label="Регистраций">' + m.reg + '</td>' +
+          '<td class="numcell" data-label="Участвовало">' + m.att + '</td>' +
+          '<td data-label="Средний охват">' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td></tr>';
       }).join('')
     : '<tr><td colspan="7" class="empty">Добавьте школы.</td></tr>';
 }
@@ -6286,11 +6382,11 @@ function renderTypes(events) {
     const m = map[t];
     const avg = m.count ? Math.round(m.covSum / m.count) : 0;
     return '<tr>' +
-      '<td><span class="badge">' + esc(t) + '</span></td>' +
-      '<td class="numcell">' + m.count + '</td>' +
-      '<td class="numcell">' + m.registered + '</td>' +
-      '<td class="numcell">' + m.attended + '</td>' +
-      '<td>' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td>' +
+      '<td data-label="Тип"><span class="badge">' + esc(t) + '</span></td>' +
+      '<td class="numcell" data-label="Всего">' + m.count + '</td>' +
+      '<td class="numcell" data-label="Регистраций">' + m.registered + '</td>' +
+      '<td class="numcell" data-label="Участвовало">' + m.attended + '</td>' +
+      '<td data-label="Средний охват">' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -6331,11 +6427,11 @@ function renderLevels(events) {
     const avg = m.count ? Math.round(m.covSum / m.count) : 0;
     const cls = LEVEL_CLASS[lvl] || 'lvl-other';
     return '<tr>' +
-      '<td><span class="badge ' + cls + '">' + esc(lvl) + '</span></td>' +
-      '<td class="numcell">' + m.count + '</td>' +
-      '<td class="numcell">' + m.reg + '</td>' +
-      '<td class="numcell">' + m.att + '</td>' +
-      '<td>' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td>' +
+      '<td data-label="Уровень"><span class="badge ' + cls + '">' + esc(lvl) + '</span></td>' +
+      '<td class="numcell" data-label="Мероприятий">' + m.count + '</td>' +
+      '<td class="numcell" data-label="Регистраций">' + m.reg + '</td>' +
+      '<td class="numcell" data-label="Участвовало">' + m.att + '</td>' +
+      '<td data-label="Средний охват">' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -6354,17 +6450,17 @@ function renderEventReport(events) {
     const lvlClass = LEVEL_CLASS[e.level] || 'lvl-other';
     const pct = schoolsList.length ? r.coverage : 0;
     return '<tr data-event="' + e.id + '">' +
-      '<td>' + esc(e.name) + '</td>' +
-      '<td><span class="badges"><span class="badge ' + lvlClass + '">' + esc(e.level || '—') + '</span>' +
+      '<td data-label="Мероприятие">' + esc(e.name) + '</td>' +
+      '<td data-label="Уровень"><span class="badges"><span class="badge ' + lvlClass + '">' + esc(e.level || '—') + '</span>' +
         '<span class="badge st-' + normalizeEventStatus(e) + '">' + esc(EVENT_STATUS[normalizeEventStatus(e)].label) + '</span></span></td>' +
-      '<td>' + esc(eventRange(e)) + '</td>' +
-      '<td class="numcell">' + r.participated + ' из ' + schoolsList.length + '</td>' +
-      '<td class="numcell">' + r.plan + '</td>' +
-      '<td class="numcell">' + r.registrations + '</td>' +
-      '<td class="numcell">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
-      '<td class="numcell">' + r.attended + '</td>' +
-      '<td class="numcell">' + (r.conversion === null ? '—' : r.conversion + '%') + '</td>' +
-      '<td>' + coverageCell(pct, schoolsList.length > 0) + '</td>' +
+      '<td data-label="Дата">' + esc(eventRange(e)) + '</td>' +
+      '<td class="numcell" data-label="Школ участвовало">' + r.participated + ' из ' + schoolsList.length + '</td>' +
+      '<td class="numcell" data-label="План">' + r.plan + '</td>' +
+      '<td class="numcell" data-label="Регистраций">' + r.registrations + '</td>' +
+      '<td class="numcell" data-label="Вып., %">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
+      '<td class="numcell" data-label="Участвовало">' + r.attended + '</td>' +
+      '<td class="numcell" data-label="Доходимость">' + (r.conversion === null ? '—' : r.conversion + '%') + '</td>' +
+      '<td data-label="Охват">' + coverageCell(pct, schoolsList.length > 0) + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -6428,11 +6524,11 @@ function renderDeadlines() {
     else if (it.days === 0) { label = 'сегодня'; cls = 'deadline-warn'; }
     else { label = 'через ' + it.days + ' дн.'; if (it.days <= 3) cls = 'deadline-warn'; }
     return '<tr data-deadline-event="' + it.e.id + '">' +
-      '<td>' + esc(it.e.name) + '</td>' +
-      '<td>' + esc(fmtDate(it.e.deadline)) + '</td>' +
-      '<td class="' + cls + '">' + label + '</td>' +
-      '<td class="numcell">' + it.applied + '</td>' +
-      '<td class="numcell">' + it.notApplied + '</td>' +
+      '<td data-label="Мероприятие">' + esc(it.e.name) + '</td>' +
+      '<td data-label="Дедлайн">' + esc(fmtDate(it.e.deadline)) + '</td>' +
+      '<td class="' + cls + '" data-label="Статус">' + label + '</td>' +
+      '<td class="numcell" data-label="Заявок">' + it.applied + '</td>' +
+      '<td class="numcell" data-label="Школ не подали">' + it.notApplied + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -6472,11 +6568,11 @@ function renderCompare() {
     }
     const gcls = growth === null ? '' : growth >= 0 ? 'growth-up' : 'growth-down';
     const gtxt = growth === null ? '—' : (growth > 0 ? '+' : '') + growth + '%';
-    const row = '<tr><td>' + item.q + ' квартал</td>' +
-      '<td class="numcell">' + item.reg + '</td>' +
-      '<td class="numcell">' + item.att + '</td>' +
-      '<td class="numcell">' + (conv === null ? '—' : conv + '%') + '</td>' +
-      '<td class="numcell ' + gcls + '">' + gtxt + '</td></tr>';
+    const row = '<tr><td data-label="Квартал">' + item.q + ' квартал</td>' +
+      '<td class="numcell" data-label="Регистраций">' + item.reg + '</td>' +
+      '<td class="numcell" data-label="Участвовало">' + item.att + '</td>' +
+      '<td class="numcell" data-label="Доходимость">' + (conv === null ? '—' : conv + '%') + '</td>' +
+      '<td class="numcell ' + gcls + '" data-label="Рост регистраций">' + gtxt + '</td></tr>';
     prevReg = item.reg;
     return row;
   }).join('');
@@ -6505,11 +6601,11 @@ function renderCompare() {
         }
         const gcls = growth === null ? '' : growth >= 0 ? 'growth-up' : 'growth-down';
         const gtxt = growth === null ? '—' : (growth > 0 ? '+' : '') + growth + '%';
-        const row = '<tr><td>' + item.year + '</td>' +
-          '<td class="numcell">' + item.events + '</td>' +
-          '<td class="numcell">' + item.reg + '</td>' +
-          '<td class="numcell">' + item.att + '</td>' +
-          '<td class="numcell ' + gcls + '">' + gtxt + '</td></tr>';
+        const row = '<tr><td data-label="Год">' + item.year + '</td>' +
+          '<td class="numcell" data-label="Мероприятий">' + item.events + '</td>' +
+          '<td class="numcell" data-label="Регистраций">' + item.reg + '</td>' +
+          '<td class="numcell" data-label="Участвовало">' + item.att + '</td>' +
+          '<td class="numcell ' + gcls + '" data-label="Рост регистраций">' + gtxt + '</td></tr>';
         prevYear = item.reg;
         return row;
       }).join('')
@@ -6546,11 +6642,11 @@ function renderProjects(events) {
   body.innerHTML = keys.map((key) => {
     const m = map[key];
     const avg = m.count ? Math.round(m.covSum / m.count) : 0;
-    return '<tr><td>' + esc(key) + '</td>' +
-      '<td class="numcell">' + m.count + '</td>' +
-      '<td class="numcell">' + m.reg + '</td>' +
-      '<td class="numcell">' + m.att + '</td>' +
-      '<td>' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td></tr>';
+    return '<tr><td data-label="Проект">' + esc(key) + '</td>' +
+      '<td class="numcell" data-label="Мероприятий">' + m.count + '</td>' +
+      '<td class="numcell" data-label="Регистраций">' + m.reg + '</td>' +
+      '<td class="numcell" data-label="Участвовало">' + m.att + '</td>' +
+      '<td data-label="Средний охват">' + (totalSchools ? coverageCell(avg, true) : '<span class="muted">—</span>') + '</td></tr>';
   }).join('');
 }
 
@@ -6639,8 +6735,8 @@ function runBuilder() {
     cols.map(([title]) => '<th class="numcell">' + title + '</th>').join('') + '</tr>';
   $('#buildBody').innerHTML = rows.length
     ? rows.map((r) =>
-        '<tr><td>' + esc(r.label) + '</td>' +
-        cols.map(([, k]) => '<td class="numcell">' + (r[k] === null || r[k] === undefined ? '—' : r[k]) + '</td>').join('') +
+        '<tr><td data-label="' + label + '">' + esc(r.label) + '</td>' +
+        cols.map(([title, k]) => '<td class="numcell" data-label="' + title + '">' + (r[k] === null || r[k] === undefined ? '—' : r[k]) + '</td>').join('') +
         '</tr>'
       ).join('')
     : '<tr><td colspan="' + (1 + cols.length) + '" class="empty">Нет данных.</td></tr>';
