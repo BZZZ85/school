@@ -417,6 +417,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:p
 </div>
 
 <script src="config.js"></script>
+<script src="model.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -477,10 +478,10 @@ function calc() {
       a += att(e.id, s.id);
       planApps += pln(e.id, s.id);
       const x = st(e.id, s.id);
-      if (x === 'participated' || x === 'winner') part++;
+      if (SchoolModel.participates(x)) part++;
       if (x === 'winner') win++;
     });
-    const cov = events.length ? Math.round(part / events.length * 100) : 0;
+    const cov = SchoolModel.coverage(part, events.length);
     const site = siteOf(s), sp = sitePlanOf(s);
     return { s, reg, att: a, part, win, planApps, cov, site, plan: sp, planPct: sp ? Math.round(site / sp * 100) : null };
   });
@@ -488,7 +489,7 @@ function calc() {
     let part = 0, reg = 0, a = 0, win = 0;
     schools.forEach((s) => {
       const x = st(e.id, s.id);
-      if (x === 'participated' || x === 'winner') part++;
+      if (SchoolModel.participates(x)) part++;
       if (x === 'winner') win++;
       reg += cnt(e.id, s.id);
       a += att(e.id, s.id);
@@ -723,7 +724,6 @@ function renderEventDetail() {
     '<div class="panel-head"><div><h2>' + esc(ev.name) + '</h2>' +
       '<p class="hint">' + esc(evRange(ev)) + ' · ' + esc(ev.level || 'другое') + (ev.type ? ' · ' + esc(ev.type) : '') + (ev.project ? ' · ' + esc(ev.project) : '') + ' · ' + esc(EVENT_STATUS[evStatus(ev)]) + (ev.deadline ? ' · заявки до ' + esc(fmtDate(ev.deadline)) : '') + '</p></div></div>' +
     '<div class="stats">' + cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('') + '</div>' +
-    (ev.note ? '<div class="card"><div class="hint">' + esc(ev.note) + '</div></div>' : '') +
     '<div class="card"><div class="card-head"><h3>Школы</h3></div><div class="table-wrap"><table class="tbl">' +
       '<thead><tr><th>Школа</th><th>Статус</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead><tbody>' +
       (list.length ? list.map((s) =>
@@ -916,24 +916,27 @@ function load() {
     renderAll();
     return;
   }
-  const client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
+  let client;
+  try {
+    client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+  } catch (e) { $('#syncBadge').textContent = 'Ошибка настройки облака'; return; }
+  let loading = false;
   const fetchData = async () => {
+    if (loading) return;
+    loading = true;
     try {
-      const { data: row, error } = await client.from('app_state').select('data, updated_at').eq('id', 1).maybeSingle();
-      if (error) throw error;
-      const d = (row && row.data) ? row.data : {};
-      data = {
-        schools: Array.isArray(d.schools) ? d.schools : [],
-        events: Array.isArray(d.events) ? d.events : [],
-        parts: (d.parts && typeof d.parts === 'object') ? d.parts : {}
-      };
+      const { data: row, error } = await client.rpc('school_public_state');
+      if (error || row?.schema !== 1) throw new Error('Витрина недоступна');
+      data = SchoolModel.validate(row.data);
       renderAll();
-      $('#syncBadge').textContent = row && row.updated_at
+      $('#syncBadge').textContent = row.updated_at
         ? 'Обновлено ' + new Date(row.updated_at).toLocaleString('ru-RU')
         : 'Нет данных';
     } catch (e) {
       $('#syncBadge').textContent = 'Ошибка загрузки';
-    }
+    } finally { loading = false; }
   };
   fetchData();
   setInterval(fetchData, 60000);

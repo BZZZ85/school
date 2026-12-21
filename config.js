@@ -1,7 +1,6 @@
-/* Настройки подключения к Supabase.
-   Project URL — базовый адрес проекта (без /rest/v1/).
-   Publishable key (он же anon) — безопасен для публикации: даёт только чтение. */
-window.APP_CONFIG = {
-  SUPABASE_URL: 'https://vmivqzuiqxcwhvbjhjvc.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_Cn8Y5gPgKXywVxCErsEd8Q_KIndKBUX'
-};
+// Только адрес проекта и публичный ключ Supabase. Пустые строки включают локальный режим.
+// Сначала примените миграцию и назначьте администратора по README.md.
+window.APP_CONFIG = Object.freeze({
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: ''
+});

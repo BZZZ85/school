@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <script>
 /* На GitHub Pages корневая ссылка показывает витрину для школ.
-   Админка открывается по адресу admin.html (или index.html?admin=1).
+     Админка открывается по адресу index.html?admin=1.
    Локально (file://) файл всегда открывается как админка. */
 if (/github\.io$/i.test(location.hostname) && !/[?&]admin=1/.test(location.search)) {
   location.replace('public.html');
@@ -2625,7 +2625,7 @@ html[data-theme="light"] .stat .k{color:#3d4a63}
 <dialog id="cloudDialog" class="dialog">
   <div class="dialog-inner">
     <h3>Вход в облако</h3>
-    <p class="hint" style="margin:2px 0 14px">Введите email и пароль администратора Supabase. Вход сохранится на этом устройстве.</p>
+    <p class="hint" style="margin:2px 0 14px">Введите email и пароль администратора Supabase. На устройстве сохраняется сессия.</p>
     <div class="field" style="margin-bottom:10px">
       <label for="cloudEmail">Email</label>
       <input class="input" id="cloudEmail" type="email" autocomplete="username" placeholder="admin@example.ru">
@@ -2634,18 +2634,28 @@ html[data-theme="light"] .stat .k{color:#3d4a63}
       <label for="cloudPassword">Пароль</label>
       <input class="input" id="cloudPassword" type="password" autocomplete="current-password" placeholder="Пароль">
     </div>
-    <label class="check" style="margin-bottom:16px">
-      <input type="checkbox" id="cloudRemember" checked>
-      <span>Запомнить на этом устройстве</span>
-    </label>
     <p class="hint hidden" id="cloudError" style="color:var(--danger);margin-bottom:12px"></p>
     <div class="dialog-actions">
       <button class="btn" id="btnCloudCancel" type="button">Отмена</button>
       <button class="btn btn-primary" id="btnCloudLogin" type="button">Войти</button>
     </div>
+</div>
+</dialog>
+<dialog id="cloudManage" class="dialog">
+  <div class="dialog-inner">
+    <h3>Синхронизация с облаком</h3>
+    <p id="cloudStatus" role="status"></p>
+    <div class="row">
+      <button class="btn btn-primary" id="cloudCheck" type="button">Проверить и синхронизировать</button>
+      <button class="btn hidden" id="cloudCopyRemote" type="button">Скачать облачную копию</button>
+      <button class="btn hidden" id="cloudUseRemote" type="button">Загрузить облачную копию</button>
+      <button class="btn" id="cloudSignOut" type="button">Выйти из облака</button>
+      <button class="btn" id="cloudClose" type="button">Закрыть</button>
+    </div>
   </div>
 </dialog>
 <script src="config.js"></script>
+<script src="model.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -2724,22 +2734,27 @@ const todayISO = () => {
 function defaultState() {
   return { schools: [], events: [], parts: {}, tasks: [] };
 }
+let localKey = STORAGE_KEY;
+try {
+  const draft = sessionStorage.getItem('school-local-draft');
+  if (draft && /^dvizhenie-pervye-v1-draft-[a-zA-Z0-9-]+$/.test(draft)) localKey = draft;
+} catch (e) { /* storage disabled */ }
+let knownLocal = null, cloudLocal = null, unreadableLocal = false;
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const d = JSON.parse(raw);
-    return {
-      schools: Array.isArray(d.schools) ? d.schools.filter((s) => s && s.id && s.name) : [],
-      events: Array.isArray(d.events) ? d.events.filter((e) => e && e.id && e.name) : [],
-      parts: (d.parts && typeof d.parts === 'object') ? d.parts : {},
-      tasks: Array.isArray(d.tasks) ? d.tasks.filter((t) => t && t.id && t.text) : []
-    };
+    knownLocal = localStorage.getItem(localKey);
+    if (!knownLocal) return defaultState();
+    const d = JSON.parse(knownLocal);
+    const normalized = SchoolModel.fromBackup(d);
+    const meta = d.cloudSync;
+    if (meta && typeof meta.scope === 'string' && typeof meta.revision === 'string' &&
+        /^(0|[1-9]\d*)$/.test(meta.revision) && typeof meta.dirty === 'boolean') cloudLocal = meta;
+    return normalized;
   } catch (e) {
+    unreadableLocal = knownLocal !== null;
     return defaultState();
   }
 }
-
 let state = loadState();
 let storageBroken = false;
 
@@ -2778,17 +2793,34 @@ const ui = {
   cmpSchool3: ''
 };
 
-function persist() {
+function storeLocal() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const next = JSON.stringify({ ...state, cloudSync: cloudLocal });
+    if (unreadableLocal || localStorage.getItem(localKey) !== knownLocal) {
+      // Preserve both drafts if another tab wrote since this tab last read the document.
+      const fork = STORAGE_KEY + '-draft-' + uid();
+      localStorage.setItem(fork, next);
+      try { sessionStorage.setItem('school-local-draft', fork); } catch (e) { /* storage disabled */ }
+      localKey = fork;
+      toast(unreadableLocal ? 'Исходная копия сохранена. Эта вкладка работает с новой копией.'
+        : 'Изменения другой вкладки сохранены. Эта вкладка работает с отдельной копией.');
+      unreadableLocal = false;
+    } else {
+      localStorage.setItem(localKey, next);
+    }
+    knownLocal = next;
     storageBroken = false;
   } catch (e) {
     storageBroken = true;
     toast('Не удалось сохранить данные в браузере — скачайте резервную копию.');
   }
   saveFlag();
+}
+function persist() {
+  if (cloudLocal) cloudLocal.dirty = true;
+  storeLocal();
   maybeSnapshot();
-  if (typeof scheduleCloudSave === 'function') scheduleCloudSave();
+  scheduleCloudSave();
 }
 
 let pulseTimer = null;
@@ -2889,7 +2921,7 @@ function setSitePlan(schoolId, value) {
   school.sitePlan = Math.max(0, Math.floor(Number(value) || 0));
   persist();
 }
-function updatePart(evId, schId, patch) {
+function changePart(evId, schId, patch) {
   if (!state.parts[evId]) state.parts[evId] = {};
   const cur = state.parts[evId][schId] || {};
   const rec = {
@@ -2911,6 +2943,10 @@ function updatePart(evId, schId, patch) {
   } else {
     state.parts[evId][schId] = rec;
   }
+}
+
+function updatePart(evId, schId, patch) {
+  changePart(evId, schId, patch);
   persist();
 }
 function setStatus(evId, schId, status) {
@@ -2941,21 +2977,7 @@ function statusCountsForEvent(evId) {
 
 function setAllStatus(evId, status) {
   if (!evId) return;
-  if (!state.parts[evId]) state.parts[evId] = {};
-  state.schools.forEach((s) => {
-    const cur = state.parts[evId][s.id] || {};
-    const rec = {
-      status: status,
-      count: Math.max(0, Math.floor(Number(cur.count) || 0)),
-      attended: Math.max(0, Math.floor(Number(cur.attended) || 0))
-    };
-    if (cur.note) rec.note = cur.note;
-    if (status === 'none' && !rec.count && !rec.attended && !rec.note) {
-      delete state.parts[evId][s.id];
-    } else {
-      state.parts[evId][s.id] = rec;
-    }
-  });
+  state.schools.forEach(s => changePart(evId, s.id, { status }));
   persist();
   renderSchools();
   renderParticipation();
@@ -5162,7 +5184,7 @@ function printDebtors() {
 
 function exportMarksCsv() {
   const evs = reportEvents().sort((a, b) => eventTime(a) - eventTime(b));
-  const rows = [['Школа', 'Мероприятие', 'Статус', 'План', 'Регистраций', 'Участвовало', 'Отчёт', 'Комментарий']];
+  const rows = [['Школа', 'Мероприятие', 'Статус', 'План', 'Регистраций', 'Участвовало', 'Отчёт', 'Комментарий', 'ID школы', 'ID мероприятия']];
   state.schools.forEach((s) => {
     evs.forEach((e) => {
       const st = getStatus(e.id, s.id);
@@ -5174,7 +5196,7 @@ function exportMarksCsv() {
       if (st === 'none' && !plan && !reg && !att && !rep && !note) return;
       rows.push([
         s.name, e.name, STATUS[st].label, plan || '', reg || '', att || '',
-        rep ? 'да' : '', note || ''
+        rep ? 'да' : 'нет', note || '', s.id, e.id
       ]);
     });
   });
@@ -5182,50 +5204,59 @@ function exportMarksCsv() {
 }
 
 function importMarksFromRows(rows) {
-  if (!rows.length) return { updated: 0, notFound: 0 };
-  const header = rows[0].map((c) => String(c || '').trim().toLowerCase());
-  const isHeader = header[0] && header[0].includes('школ');
-  const schoolMap = new Map(state.schools.map((s) => [s.name.trim().toLowerCase(), s.id]));
-  const eventMap = new Map(state.events.map((e) => [e.name.trim().toLowerCase(), e.id]));
-  const col = (row, i) => (i >= 0 && row[i] !== undefined ? String(row[i]).trim() : '');
-  let updated = 0, notFound = 0;
-  rows.slice(isHeader ? 1 : 0).forEach((row) => {
-    const schoolId = schoolMap.get(col(row, 0).toLowerCase());
-    const eventId = eventMap.get(col(row, 1).toLowerCase());
-    if (!schoolId || !eventId) { notFound++; return; }
-    const statusText = col(row, 2).toLowerCase();
-    let status = null;
-    if (statusText) {
-      if (statusText.includes('призёр') || statusText.includes('призер') || statusText === 'п') status = 'winner';
-      else if (statusText.includes('участв') || statusText === 'у') status = 'participated';
-      else if (statusText.includes('заявк') || statusText === 'з') status = 'applied';
-      else if (statusText.includes('не участв') || statusText === '—' || statusText === '-') status = 'none';
+  const result = { updated: 0, notFound: 0 };
+  if (!rows.length) return result;
+  const norm = s => String(s ?? '').trim().toLowerCase();
+  const header = rows[0].map(norm);
+  const hasHeader = header[0] === 'школа' && header[1] === 'мероприятие';
+  const exact = hasHeader && header[8] === 'id школы' && header[9] === 'id мероприятия';
+  const statuses = new Map([
+    ['не участвовала','none'], ['не участвовал','none'], ['—','none'], ['-','none'],
+    ['заявка подана','applied'], ['заявка','applied'], ['з','applied'],
+    ['участвовала','participated'], ['участвовал','participated'], ['у','participated'],
+    ['призёр','winner'], ['призер','winner'], ['п','winner']
+  ]);
+  function lookup(list) {
+    const byId = new Map(), byName = new Map();
+    for (const item of list) {
+      byId.set(item.id, item);
+      const name = norm(item.name);
+      byName.set(name, byName.has(name) ? null : item);
     }
-    const plan = col(row, 3) === '' ? null : Math.max(0, Math.floor(Number(col(row, 3).replace(',', '.')) || 0));
-    const reg = col(row, 4) === '' ? null : Math.max(0, Math.floor(Number(col(row, 4).replace(',', '.')) || 0));
-    const att = col(row, 5) === '' ? null : Math.max(0, Math.floor(Number(col(row, 5).replace(',', '.')) || 0));
-    const rep = col(row, 6) === '' ? null : /^(да|1|true|yes|\+)$/i.test(col(row, 6));
-    const note = col(row, 7);
-    if (!state.parts[eventId]) state.parts[eventId] = {};
-    const cur = state.parts[eventId][schoolId] || { status: 'none', count: 0, attended: 0, reported: false, plan: 0 };
-    if (status) cur.status = status;
-    if (plan !== null) cur.plan = plan;
-    if (reg !== null) cur.count = reg;
-    if (att !== null) cur.attended = att;
-    if (rep !== null) cur.reported = rep;
-    if (note) cur.note = note;
-    cur.count = Math.max(0, Math.floor(Number(cur.count) || 0));
-    cur.attended = Math.max(0, Math.floor(Number(cur.attended) || 0));
-    cur.plan = Math.max(0, Math.floor(Number(cur.plan) || 0));
-    cur.reported = !!cur.reported;
-    if (cur.status === 'none' && !cur.count && !cur.attended && !cur.plan && !cur.reported && !cur.note) {
-      delete state.parts[eventId][schoolId];
-    } else {
-      state.parts[eventId][schoolId] = cur;
+    return (id,name) => id ? byId.get(id) : byName.get(norm(name));
+  }
+  const school = lookup(state.schools), event = lookup(state.events);
+  const changes = [];
+  const seen = new Set();
+  for (const row of rows.slice(hasHeader ? 1 : 0)) {
+    if (!row.some(s => norm(s))) continue;
+    const s = school(exact && row[8], row[0]), e = event(exact && row[9], row[1]);
+    if (!s || !e || (exact && (!row[8] || !row[9]))) { result.notFound++; continue; }
+    const pair = [s.id,e.id].join(':');
+    if (seen.has(pair)) throw new Error('Повтор строки');
+    seen.add(pair);
+    const patch = {};
+    if (norm(row[2]) || exact) {
+      patch.status = statuses.get(norm(row[2]));
+      if (!patch.status) throw new Error('Статус');
     }
-    updated++;
-  });
-  return { updated: updated, notFound: notFound };
+    for (const [index, key] of [[3,'plan'],[4,'count'],[5,'attended']]) {
+      const raw = norm(row[index]).replace(',', '.');
+      if (!raw && !exact) continue;
+      if (!Number.isSafeInteger(Number(raw)) || Number(raw) < 0) throw new Error('Количество');
+      patch[key] = Number(raw);
+    }
+    const reported = norm(row[6]);
+    if (reported || exact) {
+      if (!/^(да|1|true|yes|\+|нет|0|false|no|-|)$/.test(reported)) throw new Error('Отчёт');
+      patch.reported = /^(да|1|true|yes|\+)$/.test(reported);
+    }
+    if (exact || row[7]) patch.note = row[7] ?? '';
+    changes.push([e.id,s.id,patch]);
+  }
+  for (const args of changes) changePart(...args);
+  result.updated = changes.length;
+  return result;
 }
 
 function askNotifyPermission() {
@@ -6017,19 +6048,19 @@ function reportSchools() {
 function schoolStats(events) {
   const totalEvents = events.length;
   return reportSchools().map((s) => {
-    let pending = 0, winner = 0, applied = 0, none = 0, registrations = 0, attended = 0, planApps = 0;
+    let participatedAll = 0, winner = 0, applied = 0, none = 0, registrations = 0, attended = 0, planApps = 0;
     events.forEach((e) => {
       const st = getStatus(e.id, s.id);
-      if (st === 'participated') pending++;
-      else if (st === 'winner') { pending++; winner++; }
-      else if (st === 'applied') applied++;
+      if (SchoolModel.participates(st)) {
+        participatedAll++;
+        if (st === 'winner') winner++;
+      } else if (st === 'applied') applied++;
       else none++;
       registrations += getCount(e.id, s.id);
       attended += getAttended(e.id, s.id);
       planApps += getPlan(e.id, s.id);
     });
-    const participatedAll = pending + winner;
-    const coverage = totalEvents ? Math.round(participatedAll / totalEvents * 100) : 0;
+    const coverage = SchoolModel.coverage(participatedAll, totalEvents);
     const engagement = totalEvents ? Math.round((participatedAll + applied) / totalEvents * 100) : 0;
     const siteCount = getSiteCount(s);
     const sitePlan = getSitePlan(s);
@@ -6353,7 +6384,7 @@ function renderTerritories(events) {
   });
   body.innerHTML = keys.length
     ? keys.map((key) => {
-        const m = map[key];
+      const m = map.get(key);
         const avg = m.schools ? Math.round(m.covSum / m.schools) : 0;
         const planPct = m.plan ? Math.round(m.site / m.plan * 100) : null;
         return '<tr><td data-label="Территория">' + esc(key) + '</td>' +
@@ -7091,7 +7122,7 @@ function importMatrixFromRows(rows) {
         if (st) { rec.status = st; touched = true; }
       }
       if (!touched) return;
-      if (rec.status === 'none' && !rec.count && !rec.attended && !rec.note) {
+      if (rec.status === 'none' && !rec.count && !rec.attended && !rec.note && !rec.plan && !rec.reported) {
         delete state.parts[pair.id][schId];
       } else {
         state.parts[pair.id][schId] = rec;
@@ -7687,42 +7718,7 @@ function exportBackup() {
 }
 
 function normalizeBackup(d) {
-  return {
-    schools: d.schools.filter((s) => s && s.id && s.name)
-      .map((s) => ({
-        id: String(s.id),
-        name: String(s.name),
-        siteCount: Math.max(0, Math.floor(Number(s.siteCount) || 0)),
-        sitePlan: Math.max(0, Math.floor(Number(s.sitePlan) || 0)),
-        contactName: s.contactName ? String(s.contactName).slice(0, 120) : '',
-        contactPhone: s.contactPhone ? String(s.contactPhone).slice(0, 60) : '',
-        territory: s.territory ? String(s.territory).slice(0, 120) : '',
-        archived: !!s.archived
-      })),
-    events: d.events.filter((e) => e && e.id && e.name).map((e) => ({
-      id: String(e.id),
-      name: String(e.name),
-      level: e.level ? String(e.level) : '',
-      type: e.type ? String(e.type) : '',
-      start: e.start ? String(e.start) : '',
-      end: e.end ? String(e.end) : '',
-      deadline: e.deadline ? String(e.deadline) : '',
-      note: e.note ? String(e.note) : '',
-      planReg: Math.max(0, Math.floor(Number(e.planReg) || 0)),
-      project: e.project ? String(e.project).slice(0, 120) : '',
-      status: e.status ? String(e.status) : '',
-      archived: !!e.archived
-    })),
-    parts: (d.parts && typeof d.parts === 'object') ? d.parts : {},
-    tasks: Array.isArray(d.tasks)
-      ? d.tasks.filter((t) => t && t.id && t.text).map((t) => ({
-          id: String(t.id),
-          text: String(t.text).slice(0, 200),
-          due: t.due ? String(t.due) : '',
-          done: !!t.done
-        }))
-      : []
-  };
+  return SchoolModel.fromBackup(d);
 }
 
 function bindBackup() {
@@ -7737,9 +7733,7 @@ function bindBackup() {
     reader.onload = async () => {
       try {
         const d = JSON.parse(String(reader.result));
-        if (!d || !Array.isArray(d.schools) || !Array.isArray(d.events)) {
-          throw new Error('bad-format');
-        }
+        const restored = normalizeBackup(d);
         const when = d.exportedAt ? new Date(d.exportedAt).toLocaleString('ru-RU') : 'неизвестной даты';
         const ok = await askConfirm(
           'Загрузить копию?',
@@ -7751,7 +7745,7 @@ function bindBackup() {
           e.target.value = '';
           return;
         }
-        state = normalizeBackup(d);
+        state = restored;
         ui.partEventId = null;
         ui.partFilter = 'all';
         ui.partQuery = '';
@@ -7900,295 +7894,244 @@ function bindShortcuts() {
 /* ---------- ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (SUPABASE) ---------- */
 
 const cloud = {
-  client: null,
-  ready: false,
-  user: null,
-  saveTimer: null,
-  saving: false,
-  lastSynced: Number(localStorage.getItem('dvizhenie-cloud-sync') || 0) || 0,
-  listenerBound: false,
-  afterLoginBusy: false,
-  lastAfterLoginAt: 0
+  client: null, user: null, timer: null, busy: false, ready: false, paused: true,
+  generation: 0, remote: null, message: 'Облако'
 };
-
-function markCloudSynced() {
-  cloud.lastSynced = Date.now();
-  try { localStorage.setItem('dvizhenie-cloud-sync', String(cloud.lastSynced)); } catch (e) { /* ignore */ }
+const legacyPasswordKey = 'dvizhenie-cloud-remember';
+function clearSavedPassword() {
+  try {
+    localStorage.removeItem(legacyPasswordKey);
+    sessionStorage.removeItem(legacyPasswordKey);
+  } catch (e) { /* storage disabled */ }
 }
-
 function cloudConfigured() {
   const c = window.APP_CONFIG || {};
-  return !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient);
+  return !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY && window.supabase?.createClient);
 }
-
-const CLOUD_REMEMBER_KEY = 'dvizhenie-cloud-remember';
-
-function getSavedCloudCreds() {
-  try {
-    const raw = localStorage.getItem(CLOUD_REMEMBER_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw);
-    return (d && d.email && d.password) ? d : null;
-  } catch (e) { return null; }
+function displayCloud(message) {
+  cloud.message = message;
+  $('#cloudLabel').textContent = message;
+  $('#btnCloud').title = message;
+  $('#cloudStatus').textContent = message;
+  $('#cloudUseRemote').classList.toggle('hidden', !cloud.remote);
+  $('#cloudCopyRemote').classList.toggle('hidden', !cloud.remote);
 }
-function saveCloudCreds(email, password) {
-  try { localStorage.setItem(CLOUD_REMEMBER_KEY, JSON.stringify({ email: email, password: password })); } catch (e) { /* ignore */ }
+function cloudScope() {
+  return JSON.stringify([window.APP_CONFIG.SUPABASE_URL, cloud.user.id]);
 }
-function clearCloudCreds() {
-  try { localStorage.removeItem(CLOUD_REMEMBER_KEY); } catch (e) { /* ignore */ }
+function boundToAccount() {
+  return cloud.user && cloudLocal?.scope === cloudScope();
 }
-
+function emptyDocument(d) {
+  return !d.schools.length && !d.events.length && !d.tasks.length && !Object.keys(d.parts).length;
+}
 function cloudInit() {
-  if (!cloudConfigured()) return;
+  clearSavedPassword();
+  if (!cloudConfigured()) { displayCloud('Облако не настроено'); return; }
   try {
-    cloud.client = window.supabase.createClient(
-      window.APP_CONFIG.SUPABASE_URL,
-      window.APP_CONFIG.SUPABASE_ANON_KEY,
-      { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
-    );
+    const c = window.APP_CONFIG;
+    cloud.client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
     cloud.ready = true;
-  } catch (e) {
-    cloud.ready = false;
-    return;
-  }
-  cloud.client.auth.getSession().then(({ data }) => {
-    cloud.user = (data && data.session) ? data.session.user : null;
-    updateCloudUI();
-    if (cloud.user) {
-      cloudAfterLogin();
-    } else {
-      const saved = getSavedCloudCreds();
-      if (saved) cloudAutoSignIn(saved.email, saved.password);
-    }
-  }).catch(() => {});
-  cloud.client.auth.onAuthStateChange((event, session) => {
-    cloud.user = session ? session.user : null;
-    updateCloudUI();
-    if (cloud.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-      cloudAfterLogin();
-    }
-  });
-}
-
-async function cloudAutoSignIn(email, password) {
-  if (!cloud.ready || !cloud.client || cloud.user) return;
-  try {
-    const { error } = await cloud.client.auth.signInWithPassword({ email: email, password: password });
-    if (error) {
-      // сохранённый пароль устарел — забываем его
-      clearCloudCreds();
-      updateCloudUI();
-      return;
-    }
-    // cloudAfterLogin запустится из onAuthStateChange
-  } catch (e) { /* ignore */ }
-}
-
-function updateCloudUI() {
-  const btn = $('#btnCloud');
-  const label = $('#cloudLabel');
-  if (!btn || !label) return;
-  if (!cloud.ready) {
-    label.textContent = 'Облако';
-    btn.title = 'Облако не настроено — впишите ключи в config.js';
-    return;
-  }
-  if (cloud.user) {
-    label.textContent = 'Синхронизировано';
-    btn.title = 'Данные в облаке. Нажмите, чтобы синхронизировать или выйти.';
-  } else {
-    label.textContent = 'Войти в облако';
-    btn.title = 'Войти, чтобы сохранять данные в облаке (нужно для онлайн-витрины).';
-  }
-}
-
-async function cloudFetchRemote() {
-  if (!cloud.ready || !cloud.client) return null;
-  try {
-    const { data, error } = await cloud.client
-      .from('app_state')
-      .select('data, updated_at')
-      .eq('id', 1)
-      .maybeSingle();
-    if (error || !data || !data.data) return null;
-    const remote = data.data;
-    if (!remote || typeof remote !== 'object' || !Array.isArray(remote.schools)) return null;
-    return { state: remote, updatedAt: data.updated_at ? Date.parse(data.updated_at) : 0 };
-  } catch (e) { return null; }
-}
-
-function remoteHasData(remote) {
-  return !!(remote && ((remote.schools && remote.schools.length) || (remote.events && remote.events.length)));
-}
-
-async function cloudAfterLogin() {
-  if (!cloud.ready || !cloud.client || !cloud.user) return;
-  if (cloud.afterLoginBusy) return;
-  if (Date.now() - (cloud.lastAfterLoginAt || 0) < 4000) return;
-  cloud.afterLoginBusy = true;
-  cloud.lastAfterLoginAt = Date.now();
-  try {
-    const remote = await cloudFetchRemote();
-    const localHas = state.schools.length || state.events.length;
-    if (remote && remoteHasData(remote.state)) {
-      if (!localHas) {
-        applyRemoteState(remote.state);
-        toast('Данные загружены из облака');
-        return;
+    displayCloud('Войти в облако');
+    // Supabase auth subscribers run under its lock. Defer RPCs until after the callback.
+    cloud.client.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      if (user?.id === cloud.user?.id) return;
+      clearTimeout(cloud.timer);
+      cloud.user = user;
+      cloud.generation++;
+      cloud.paused = true;
+      cloud.remote = null;
+      cloud.busy = false;
+      displayCloud(user ? 'Проверяем облако…' : 'Войти в облако');
+      if (user) {
+        const generation = cloud.generation;
+        setTimeout(() => { if (cloud.generation === generation) cloudRefresh(); }, 0);
       }
-      if (remote.updatedAt > cloud.lastSynced + 2000) {
-        const ok = await askConfirm(
-          'Загрузить данные из облака?',
-          'В облаке есть более свежие данные. Текущие данные на этом устройстве будут заменены.',
-          'Загрузить',
-          true
-        );
-        if (ok) { applyRemoteState(remote.state); return; }
-      }
-      if (cloud.user) scheduleCloudSave();
-      return;
-    }
-    if (localHas) await cloudSave();
-  } finally {
-    cloud.afterLoginBusy = false;
-  }
+    });
+  } catch (e) { cloud.ready = false; displayCloud('Не удалось настроить облако'); }
 }
-
-function applyRemoteState(remote) {
-  state = {
-    schools: Array.isArray(remote.schools) ? remote.schools : [],
-    events: Array.isArray(remote.events) ? remote.events : [],
-    parts: (remote.parts && typeof remote.parts === 'object') ? remote.parts : {},
-    tasks: Array.isArray(remote.tasks) ? remote.tasks : []
-  };
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
-  markCloudSynced();
+async function cloudRpc(name, args) {
+  const {data, error} = await cloud.client.rpc(name, args);
+  if (error) throw new Error('RPC');
+  if (!data || data.schema !== 1 || typeof data.revision !== 'string' ||
+      !/^(0|[1-9]\d*)$/.test(data.revision)) throw new Error('Протокол');
+  return data;
+}
+function applyCloudDocument(remote) {
+  state = remote.data;
+  cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false };
+  cloud.remote = null;
+  cloud.paused = false;
+  ui.schoolDetailId = ui.eventDetailId = ui.partEventId = null;
+  ui.partSelected.clear();
+  storeLocal();
   renderAll();
+  displayCloud('Синхронизировано');
 }
-
-function scheduleCloudSave() {
-  if (!cloud.ready || !cloud.user) return;
-  clearTimeout(cloud.saveTimer);
-  cloud.saveTimer = setTimeout(() => { cloudSave(); }, 1200);
-}
-
-async function cloudSave() {
-  if (!cloud.ready || !cloud.client || !cloud.user || cloud.saving) return;
-  const localHas = state.schools.length || state.events.length;
-  if (!localHas) {
-    const remote = await cloudFetchRemote();
-    if (remote && remoteHasData(remote.state)) {
-      const ok = await askConfirm(
-        'Загрузить данные из облака?',
-        'На этом устройстве данных нет, а в облаке они есть. Загрузить их сюда?',
-        'Загрузить',
-        false
-      );
-      if (ok) applyRemoteState(remote.state);
-      return;
-    }
-  }
-  cloud.saving = true;
+async function cloudRefresh(manual = false) {
+  if (!cloud.user || cloud.busy) return;
+  const generation = cloud.generation;
+  const localAtStart = JSON.stringify(state);
+  cloud.busy = true;
+  cloud.paused = true;
+  cloud.remote = null;
+  displayCloud('Проверяем облако…');
   try {
-    const { error } = await cloud.client
-      .from('app_state')
-      .upsert({ id: 1, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
-    if (error) {
-      toast('Не удалось сохранить в облако: ' + (error.message || 'ошибка'));
+    const raw = await cloudRpc('school_read_state');
+    if (generation !== cloud.generation) return;
+    const remote = { revision: raw.revision, data: SchoolModel.validate(raw.data) };
+    const same = SchoolModel.equal(state, remote.data);
+    const bound = boundToAccount();
+    const localChanged = localAtStart !== JSON.stringify(state);
+    if (same) {
+      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false };
+      cloud.paused = false;
+      storeLocal();
+      displayCloud('Синхронизировано');
+    } else if (bound && cloudLocal.revision === remote.revision) {
+      cloud.paused = false;
+      cloudLocal.dirty = true;
+      storeLocal();
+      displayCloud('Есть локальные изменения');
+    } else if (!localChanged && ((bound && !cloudLocal.dirty) || (!cloudLocal && emptyDocument(state)))) {
+      applyCloudDocument(remote);
+    } else if (manual && !bound && remote.revision === '0' && emptyDocument(remote.data)) {
+      $('#cloudManage').close();
+      const upload = await askConfirm('Заполнить пустое облако?',
+        'Текущая локальная копия станет общей. Проверьте, что выбран нужный проект.', 'Отправить', false);
+      if (generation !== cloud.generation) return;
+      if (upload && !localChanged && localAtStart === JSON.stringify(state)) {
+        cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
+        cloud.paused = false;
+        storeLocal();
+        displayCloud('Есть локальные изменения');
+      } else {
+        cloud.remote = remote;
+        displayCloud('Синхронизация приостановлена');
+      }
     } else {
-      markCloudSynced();
+      cloud.remote = remote;
+      displayCloud('Разные версии. Скачайте копии для сверки');
     }
   } catch (e) {
-    toast('Не удалось сохранить в облако');
+    if (generation === cloud.generation) displayCloud('Ошибка чтения облака. Локальная копия сохранена при наличии места');
+  } finally {
+    if (generation === cloud.generation) {
+      cloud.busy = false;
+      scheduleCloudSave();
+    }
   }
-  cloud.saving = false;
 }
-
-function openCloudDialog() {
-  const dlg = $('#cloudDialog');
-  if (!dlg) return;
-  $('#cloudError').classList.add('hidden');
-  $('#cloudError').textContent = '';
-  const saved = getSavedCloudCreds();
-  $('#cloudEmail').value = saved ? saved.email : '';
-  $('#cloudPassword').value = '';
-  $('#cloudRemember').checked = true;
-  if (!dlg.open) dlg.showModal();
-  if (!$('#cloudEmail').value) $('#cloudEmail').focus(); else $('#cloudPassword').focus();
+function scheduleCloudSave() {
+  clearTimeout(cloud.timer);
+  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
+  cloud.timer = setTimeout(cloudSave, 1200);
 }
-
-async function submitCloudLogin() {
-  if (!cloud.ready || !cloud.client) return;
-  const email = $('#cloudEmail').value.trim();
-  const password = $('#cloudPassword').value;
-  const errEl = $('#cloudError');
-  if (!email || !password) {
-    errEl.textContent = 'Введите email и пароль';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  const btn = $('#btnCloudLogin');
-  btn.disabled = true;
+async function cloudSave() {
+  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
+  const generation = cloud.generation;
+  const sent = JSON.stringify(state);
+  cloud.busy = true;
   try {
-    const { error } = await cloud.client.auth.signInWithPassword({ email: email, password: password });
-    if (error) {
-      errEl.textContent = 'Не удалось войти: ' + (error.message || 'проверьте email и пароль');
-      errEl.classList.remove('hidden');
+    displayCloud('Сохраняем в облако…');
+    const result = await cloudRpc('school_save_state', {
+      expected_revision: cloudLocal.revision,
+      next_data: SchoolModel.validate(JSON.parse(sent))
+    });
+    if (generation !== cloud.generation) return;
+    if (result.outcome === 'conflict') {
+      cloud.paused = true;
+      displayCloud('Конфликт версий. Нажмите «Проверить и синхронизировать»');
       return;
     }
-    if ($('#cloudRemember').checked) saveCloudCreds(email, password);
-    else clearCloudCreds();
-    const dlg = $('#cloudDialog');
-    if (dlg) dlg.close();
-    toast('Вход выполнен');
-    await cloudAfterLogin();
+    if (result.outcome !== 'saved') throw new Error('Протокол');
+    cloudLocal.revision = result.revision;
+    cloudLocal.dirty = sent !== JSON.stringify(state);
+    storeLocal();
+    displayCloud(cloudLocal.dirty ? 'Есть локальные изменения' : 'Синхронизировано');
   } catch (e) {
-    errEl.textContent = 'Не удалось войти — проверьте подключение';
-    errEl.classList.remove('hidden');
+    if (generation === cloud.generation) {
+      cloud.paused = true;
+      displayCloud('Ошибка записи в облако. Проверьте состояние и повторите');
+    }
   } finally {
-    btn.disabled = false;
+    if (generation === cloud.generation) {
+      cloud.busy = false;
+      scheduleCloudSave();
+    }
   }
 }
-
-async function cloudAction() {
-  if (!cloud.ready) {
-    toast('Облако не настроено — впишите ключи в config.js');
+async function submitCloudLogin() {
+  if (!cloud.ready || cloud.user) return;
+  const email = $('#cloudEmail').value.trim(), passwordInput = $('#cloudPassword');
+  const errorBox = $('#cloudError'), button = $('#btnCloudLogin');
+  if (!email || !passwordInput.value) {
+    errorBox.textContent = 'Введите email и пароль';
+    errorBox.classList.remove('hidden');
     return;
   }
-  if (!cloud.user) {
-    openCloudDialog();
-    return;
-  }
-  const action = window.confirm('Нажмите ОК — выгрузить текущие данные в облако.\nОтмена — выйти из облака.');
-  if (action) {
-    await cloudSave();
-    toast('Данные выгружены в облако');
-  } else {
-    await cloud.client.auth.signOut();
-    clearCloudCreds();
-    cloud.user = null;
-    updateCloudUI();
-    toast('Вы вышли из облака');
+  button.disabled = true;
+  try {
+    const password = passwordInput.value;
+    passwordInput.value = '';
+    const { error } = await cloud.client.auth.signInWithPassword({email, password});
+    if (error) throw error;
+    $('#cloudDialog').close();
+    clearSavedPassword();
+  } catch (e) {
+    errorBox.textContent = 'Не удалось войти. Проверьте данные и подключение';
+    errorBox.classList.remove('hidden');
+  } finally { button.disabled = false; }
+}
+function cloudAction() {
+  if (!cloud.ready) { toast('Заполните config.js после настройки базы'); return; }
+  if (cloud.user) { $('#cloudManage').showModal(); return; }
+  $('#cloudError').classList.add('hidden');
+  $('#cloudPassword').value = '';
+  $('#cloudDialog').showModal();
+}
+async function chooseCloudCopy() {
+  const remote = cloud.remote, generation = cloud.generation;
+  if (!remote || cloud.busy) return;
+  $('#cloudManage').close();
+  const before = JSON.stringify(state);
+  const ok = await askConfirm('Загрузить облачную копию?',
+    'Текущая копия будет скачана как JSON перед заменой. Сохраните этот файл для сверки.', 'Скачать и загрузить', true);
+  if (ok && generation === cloud.generation && cloud.remote === remote && before === JSON.stringify(state)) {
+    // Preserve the draft in browser storage too. If storage fails, keep the current document.
+    try {
+      localStorage.setItem('dvizhenie-before-cloud-copy-' + uid(), before);
+    } catch (e) { toast('Недостаточно места для резервной копии. Скачайте JSON и освободите место'); return; }
+    exportBackup();
+    applyCloudDocument(remote);
   }
 }
-
 function bindCloud() {
-  const btn = $('#btnCloud');
-  if (btn) btn.addEventListener('click', cloudAction);
-  const dlg = $('#cloudDialog');
-  if (dlg) {
-    $('#btnCloudCancel').addEventListener('click', () => dlg.close());
-    $('#btnCloudLogin').addEventListener('click', submitCloudLogin);
-    $('#cloudPassword').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); submitCloudLogin(); }
-    });
-    $('#cloudEmail').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); $('#cloudPassword').focus(); }
-    });
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  }
+  $('#btnCloud').addEventListener('click', cloudAction);
+  $('#btnCloudCancel').addEventListener('click', () => $('#cloudDialog').close());
+  $('#cloudDialog').addEventListener('close', () => { $('#cloudPassword').value = ''; });
+  $('#btnCloudLogin').addEventListener('click', submitCloudLogin);
+  $('#cloudPassword').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitCloudLogin(); }
+  });
+  $('#cloudCheck').addEventListener('click', () => cloudRefresh(true));
+  $('#cloudCopyRemote').addEventListener('click', () => {
+    if (cloud.remote) downloadBlob('облачная-копия.json',
+      new Blob([JSON.stringify({app:'dvizhenie-pervye',version:1,...cloud.remote.data}, null, 2)], {type:'application/json'}));
+  });
+  $('#cloudUseRemote').addEventListener('click', chooseCloudCopy);
+  $('#cloudClose').addEventListener('click', () => $('#cloudManage').close());
+  $('#cloudSignOut').addEventListener('click', async () => {
+    try {
+      const {error} = await cloud.client.auth.signOut();
+      if (error) throw error;
+      $('#cloudManage').close();
+    } catch (e) { toast('Не удалось выйти из облака'); }
+  });
   cloudInit();
-  updateCloudUI();
 }
 
 /* ---------- ЗАПУСК ---------- */
