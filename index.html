@@ -2621,6 +2621,30 @@ html[data-theme="light"] .stat .k{color:#3d4a63}
     </div>
   </div>
 </dialog>
+
+<dialog id="cloudDialog" class="dialog">
+  <div class="dialog-inner">
+    <h3>Вход в облако</h3>
+    <p class="hint" style="margin:2px 0 14px">Введите email и пароль администратора Supabase. Вход сохранится на этом устройстве.</p>
+    <div class="field" style="margin-bottom:10px">
+      <label for="cloudEmail">Email</label>
+      <input class="input" id="cloudEmail" type="email" autocomplete="username" placeholder="admin@example.ru">
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label for="cloudPassword">Пароль</label>
+      <input class="input" id="cloudPassword" type="password" autocomplete="current-password" placeholder="Пароль">
+    </div>
+    <label class="check" style="margin-bottom:16px">
+      <input type="checkbox" id="cloudRemember" checked>
+      <span>Запомнить на этом устройстве</span>
+    </label>
+    <p class="hint hidden" id="cloudError" style="color:var(--danger);margin-bottom:12px"></p>
+    <div class="dialog-actions">
+      <button class="btn" id="btnCloudCancel" type="button">Отмена</button>
+      <button class="btn btn-primary" id="btnCloudLogin" type="button">Войти</button>
+    </div>
+  </div>
+</dialog>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -7886,7 +7910,9 @@ const cloud = {
   saveTimer: null,
   saving: false,
   lastSynced: Number(localStorage.getItem('dvizhenie-cloud-sync') || 0) || 0,
-  listenerBound: false
+  listenerBound: false,
+  afterLoginBusy: false,
+  lastAfterLoginAt: 0
 };
 
 function markCloudSynced() {
@@ -7899,12 +7925,30 @@ function cloudConfigured() {
   return !!(c.SUPABASE_URL && c.SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient);
 }
 
+const CLOUD_REMEMBER_KEY = 'dvizhenie-cloud-remember';
+
+function getSavedCloudCreds() {
+  try {
+    const raw = localStorage.getItem(CLOUD_REMEMBER_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return (d && d.email && d.password) ? d : null;
+  } catch (e) { return null; }
+}
+function saveCloudCreds(email, password) {
+  try { localStorage.setItem(CLOUD_REMEMBER_KEY, JSON.stringify({ email: email, password: password })); } catch (e) { /* ignore */ }
+}
+function clearCloudCreds() {
+  try { localStorage.removeItem(CLOUD_REMEMBER_KEY); } catch (e) { /* ignore */ }
+}
+
 function cloudInit() {
   if (!cloudConfigured()) return;
   try {
     cloud.client = window.supabase.createClient(
       window.APP_CONFIG.SUPABASE_URL,
-      window.APP_CONFIG.SUPABASE_ANON_KEY
+      window.APP_CONFIG.SUPABASE_ANON_KEY,
+      { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
     );
     cloud.ready = true;
   } catch (e) {
@@ -7914,13 +7958,34 @@ function cloudInit() {
   cloud.client.auth.getSession().then(({ data }) => {
     cloud.user = (data && data.session) ? data.session.user : null;
     updateCloudUI();
-    if (cloud.user) cloudAfterLogin();
+    if (cloud.user) {
+      cloudAfterLogin();
+    } else {
+      const saved = getSavedCloudCreds();
+      if (saved) cloudAutoSignIn(saved.email, saved.password);
+    }
   }).catch(() => {});
-  cloud.client.auth.onAuthStateChange((_event, session) => {
+  cloud.client.auth.onAuthStateChange((event, session) => {
     cloud.user = session ? session.user : null;
     updateCloudUI();
-    if (cloud.user) cloudAfterLogin();
+    if (cloud.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+      cloudAfterLogin();
+    }
   });
+}
+
+async function cloudAutoSignIn(email, password) {
+  if (!cloud.ready || !cloud.client || cloud.user) return;
+  try {
+    const { error } = await cloud.client.auth.signInWithPassword({ email: email, password: password });
+    if (error) {
+      // сохранённый пароль устарел — забываем его
+      clearCloudCreds();
+      updateCloudUI();
+      return;
+    }
+    // cloudAfterLogin запустится из onAuthStateChange
+  } catch (e) { /* ignore */ }
 }
 
 function updateCloudUI() {
@@ -7962,27 +8027,35 @@ function remoteHasData(remote) {
 
 async function cloudAfterLogin() {
   if (!cloud.ready || !cloud.client || !cloud.user) return;
-  const remote = await cloudFetchRemote();
-  const localHas = state.schools.length || state.events.length;
-  if (remote && remoteHasData(remote.state)) {
-    if (!localHas) {
-      applyRemoteState(remote.state);
-      toast('Данные загружены из облака');
+  if (cloud.afterLoginBusy) return;
+  if (Date.now() - (cloud.lastAfterLoginAt || 0) < 4000) return;
+  cloud.afterLoginBusy = true;
+  cloud.lastAfterLoginAt = Date.now();
+  try {
+    const remote = await cloudFetchRemote();
+    const localHas = state.schools.length || state.events.length;
+    if (remote && remoteHasData(remote.state)) {
+      if (!localHas) {
+        applyRemoteState(remote.state);
+        toast('Данные загружены из облака');
+        return;
+      }
+      if (remote.updatedAt > cloud.lastSynced + 2000) {
+        const ok = await askConfirm(
+          'Загрузить данные из облака?',
+          'В облаке есть более свежие данные. Текущие данные на этом устройстве будут заменены.',
+          'Загрузить',
+          true
+        );
+        if (ok) { applyRemoteState(remote.state); return; }
+      }
+      if (cloud.user) scheduleCloudSave();
       return;
     }
-    if (remote.updatedAt > cloud.lastSynced + 2000) {
-      const ok = await askConfirm(
-        'Загрузить данные из облака?',
-        'В облаке есть более свежие данные. Текущие данные на этом устройстве будут заменены.',
-        'Загрузить',
-        true
-      );
-      if (ok) { applyRemoteState(remote.state); return; }
-    }
-    if (cloud.user) scheduleCloudSave();
-    return;
+    if (localHas) await cloudSave();
+  } finally {
+    cloud.afterLoginBusy = false;
   }
-  if (localHas) await cloudSave();
 }
 
 function applyRemoteState(remote) {
@@ -8035,23 +8108,59 @@ async function cloudSave() {
   cloud.saving = false;
 }
 
+function openCloudDialog() {
+  const dlg = $('#cloudDialog');
+  if (!dlg) return;
+  $('#cloudError').classList.add('hidden');
+  $('#cloudError').textContent = '';
+  const saved = getSavedCloudCreds();
+  $('#cloudEmail').value = saved ? saved.email : '';
+  $('#cloudPassword').value = '';
+  $('#cloudRemember').checked = true;
+  if (!dlg.open) dlg.showModal();
+  if (!$('#cloudEmail').value) $('#cloudEmail').focus(); else $('#cloudPassword').focus();
+}
+
+async function submitCloudLogin() {
+  if (!cloud.ready || !cloud.client) return;
+  const email = $('#cloudEmail').value.trim();
+  const password = $('#cloudPassword').value;
+  const errEl = $('#cloudError');
+  if (!email || !password) {
+    errEl.textContent = 'Введите email и пароль';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const btn = $('#btnCloudLogin');
+  btn.disabled = true;
+  try {
+    const { error } = await cloud.client.auth.signInWithPassword({ email: email, password: password });
+    if (error) {
+      errEl.textContent = 'Не удалось войти: ' + (error.message || 'проверьте email и пароль');
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if ($('#cloudRemember').checked) saveCloudCreds(email, password);
+    else clearCloudCreds();
+    const dlg = $('#cloudDialog');
+    if (dlg) dlg.close();
+    toast('Вход выполнен');
+    await cloudAfterLogin();
+  } catch (e) {
+    errEl.textContent = 'Не удалось войти — проверьте подключение';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function cloudAction() {
   if (!cloud.ready) {
     toast('Облако не настроено — впишите ключи в config.js');
     return;
   }
   if (!cloud.user) {
-    const email = window.prompt('Email администратора (аккаунт Supabase):');
-    if (!email) return;
-    const password = window.prompt('Пароль:');
-    if (!password) return;
-    const { error } = await cloud.client.auth.signInWithPassword({ email: email.trim(), password: password });
-    if (error) {
-      toast('Не удалось войти: ' + (error.message || 'проверьте email и пароль'));
-      return;
-    }
-    toast('Вход выполнен');
-    await cloudAfterLogin();
+    openCloudDialog();
     return;
   }
   const action = window.confirm('Нажмите ОК — выгрузить текущие данные в облако.\nОтмена — выйти из облака.');
@@ -8060,6 +8169,7 @@ async function cloudAction() {
     toast('Данные выгружены в облако');
   } else {
     await cloud.client.auth.signOut();
+    clearCloudCreds();
     cloud.user = null;
     updateCloudUI();
     toast('Вы вышли из облака');
@@ -8069,6 +8179,18 @@ async function cloudAction() {
 function bindCloud() {
   const btn = $('#btnCloud');
   if (btn) btn.addEventListener('click', cloudAction);
+  const dlg = $('#cloudDialog');
+  if (dlg) {
+    $('#btnCloudCancel').addEventListener('click', () => dlg.close());
+    $('#btnCloudLogin').addEventListener('click', submitCloudLogin);
+    $('#cloudPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitCloudLogin(); }
+    });
+    $('#cloudEmail').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); $('#cloudPassword').focus(); }
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  }
   cloudInit();
   updateCloudUI();
 }
