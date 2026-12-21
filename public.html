@@ -512,7 +512,7 @@ function renderOverview() {
   const cards = [
     ['Школ', schools.length], ['Мероприятий', events.length],
     ['Регистраций', reg], ['Участвовало, чел.', a],
-    ['На сайте Движения', site], ['План на сайте', plan],
+    ['На сайте Движения (итого)', site], ['План на сайте', plan],
     ['Выполнение плана', planPct === null ? '—' : planPct + '%'],
     ['Доходимость', conv === null ? '—' : conv + '%'],
     ['Средний охват', avg === null ? '—' : avg + '%']
@@ -746,7 +746,7 @@ function renderReports() {
   const cards = [
     ['Школ', schools.length], ['Мероприятий', events.length],
     ['Регистраций', reg], ['Участвовало, чел.', a],
-    ['На сайте Движения', site], ['Выполнение плана', planPct === null ? '—' : planPct + '%'],
+    ['На сайте Движения (итого)', site], ['Выполнение плана', planPct === null ? '—' : planPct + '%'],
     ['Доходимость', conv === null ? '—' : conv + '%'], ['Средний охват', avg === null ? '—' : avg + '%']
   ];
   $('#repStats').innerHTML = cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('');
