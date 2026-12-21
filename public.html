@@ -5,157 +5,360 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Учёт участия школ — Движение Первых</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23005fb8'/%3E%3Cpath d='M8 24V15M13.5 24V9M19 24V18M24.5 24V12' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#f3f5f9; --card:#ffffff; --line:#e3e7ee; --text:#1b2436; --muted:#5b6779;
-  --accent:#2f6fed; --accent-2:#6d5cff; --accent-soft:#eaf2ff; --green:#12b76a;
-  --amber:#f59e0b; --red:#e5484d; --radius:14px;
+  --bg:#f3f5f9; --card:#ffffff; --line:#e3e7ee; --line-2:#eef0f3;
+  --text:#1b2436; --muted:#5b6779; --muted-2:#707a8a;
+  --hover:#f1f4f9; --hover-strong:#e7ecf3;
+  --accent:#2f6fed; --accent-d:#1b5fd6; --accent-soft:#eaf2ff;
+  --green:#12b76a; --green-soft:#e6f7ee; --amber:#b54708; --amber-soft:#fff4ce;
+  --red:#e5484d; --red-soft:#fdeaea; --blue:#2f6fed; --blue-soft:#eaf2ff;
+  --radius:12px; --ctl:6px;
   --shadow:0 10px 30px rgba(16,24,40,.08),0 2px 6px rgba(16,24,40,.04);
+  --pm-primary:linear-gradient(135deg,#1b6df0 0%,#2ea3ff 100%);
+  --pm-glow:rgba(46,163,255,.16);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#0b1220; --card:#131d33; --line:rgba(255,255,255,.09); --text:#eaf1ff; --muted:#8ea3c7;
-    --accent:#38bdf8; --accent-2:#6d5cff; --accent-soft:rgba(56,189,248,.16); --green:#34d399;
-    --amber:#fbbf24; --red:#ff6b7a;
-    --shadow:0 12px 34px rgba(0,0,0,.38);
+    --bg:#0b1220; --card:#131d33; --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.06);
+    --text:#eaf1ff; --muted:#8ea3c7; --muted-2:#a9bcdb;
+    --hover:rgba(255,255,255,.06); --hover-strong:rgba(255,255,255,.1);
+    --accent:#38bdf8; --accent-d:#7dd3fc; --accent-soft:rgba(56,189,248,.16);
+    --green:#34d399; --green-soft:rgba(52,211,153,.16); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.16);
+    --red:#ff6b7a; --red-soft:rgba(255,107,122,.14); --blue:#38bdf8; --blue-soft:rgba(56,189,248,.16);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --pm-glow:rgba(46,163,255,.16);
   }
 }
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;height:100%}
 body{
   font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
   background:
-    radial-gradient(1000px 600px at 10% -10%, rgba(47,111,237,.10), transparent 60%),
-    radial-gradient(900px 600px at 95% 0%, rgba(109,92,255,.10), transparent 55%),
+    radial-gradient(1100px 700px at 10% -10%, var(--pm-glow), transparent 60%),
+    radial-gradient(900px 620px at 95% 0%, rgba(109,92,255,.10), transparent 55%),
     var(--bg);
-  background-attachment:fixed;color:var(--text);font-size:14px;line-height:1.45;
+  background-attachment:fixed;color:var(--text);font-size:14px;line-height:1.42;
+  -webkit-font-smoothing:antialiased;accent-color:var(--accent);
 }
-.wrap{max-width:1240px;margin:0 auto;padding:24px 18px 60px}
-header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#1b6df0,#6d5cff);color:#fff;display:grid;place-items:center;font-weight:800}
-h1{font-size:20px;margin:0;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:12.5px;margin:2px 0 0}
-.spacer{flex:1}
-.badge{padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
-.kpi{border:0;color:#fff;background:linear-gradient(135deg,#1b6df0,#2ea3ff);box-shadow:0 12px 28px rgba(27,109,240,.35)}
-.kpi:nth-child(3n+2){background:linear-gradient(135deg,#f59e0b,#ffb020);box-shadow:0 12px 28px rgba(245,158,11,.32)}
-.kpi:nth-child(3n+3){background:linear-gradient(135deg,#06b6d4,#22d3ee);box-shadow:0 12px 28px rgba(6,182,212,.32)}
-.kpi .v{font-size:30px;font-weight:700;line-height:1.1}
-.kpi .k{font-size:12.5px;opacity:.92;margin-top:4px}
-.section{margin-bottom:16px}
-.section h2{font-size:15px;margin:0 0 10px;letter-spacing:-.01em}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:8px 10px;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
-tr:hover td{background:rgba(127,127,127,.06)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.hidden{display:none!important}
+
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{
+  width:240px;flex:none;display:flex;flex-direction:column;gap:2px;padding:12px 8px 10px;
+  background:color-mix(in srgb, var(--bg) 70%, transparent);backdrop-filter:saturate(160%) blur(20px);
+  -webkit-backdrop-filter:saturate(160%) blur(20px);border-right:1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  height:100%;overflow-y:auto;
+}
+.side-head{display:flex;align-items:center;gap:10px;padding:4px 10px 16px}
+.logo{width:32px;height:32px;border-radius:6px;background:var(--pm-primary);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 8px 20px var(--pm-glow)}
+.logo svg{display:block}
+h1{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.tab{
+  position:relative;display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;
+  border:0;border-radius:8px;background:transparent;color:var(--text);font-size:14px;text-align:left;cursor:pointer;
+  transition:background .18s ease,transform .18s ease;
+}
+.tab:hover{background:var(--hover);transform:translateX(2px)}
+.tab.active{background:linear-gradient(90deg,var(--accent-soft),transparent 85%);font-weight:600}
+.tab.active::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;border-radius:2px;background:var(--accent)}
+.nav-ico{width:18px;height:18px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.tab.active .nav-ico{color:var(--accent)}
+.nav-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{background:var(--hover-strong);color:var(--muted);font-size:11px;font-weight:600;border-radius:10px;min-width:20px;padding:1px 6px;text-align:center}
+.tab.active .count{background:var(--card);color:var(--accent)}
+.deadline-warn{color:var(--red);font-weight:600}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding:10px 10px 0;border-top:1px solid var(--line)}
+.sync-badge{font-size:11.5px;color:var(--muted);line-height:1.35}
+
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;overflow:hidden}
+main{width:100%;max-width:none;margin:0;padding:0 28px 28px;flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth}
+.panel{display:none;animation:pm-in .3s cubic-bezier(.2,.8,.2,1)}
+.panel.active{display:block}
+@keyframes pm-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel-head{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:20px 0 12px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:24px;font-weight:650;letter-spacing:-.02em}
+.hint{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid color-mix(in srgb, var(--line) 65%, transparent);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+h3{font-size:15px;font-weight:650}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.stat{
+  background:var(--card);border:1px solid color-mix(in srgb, var(--line) 65%, transparent);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.stat:hover{transform:translateY(-2px)}
+.stat .v{font-size:26px;font-weight:700;line-height:1.1}
+.stat .k{font-size:12px;font-weight:600;color:var(--muted)}
+@media (prefers-color-scheme: dark){
+  .stat:nth-child(3n+1){background:linear-gradient(135deg,#1b6df0 0%,#2ea3ff 100%);border-color:transparent;color:#fff;box-shadow:0 12px 28px rgba(27,109,240,.38)}
+  .stat:nth-child(3n+2){background:linear-gradient(135deg,#f59e0b 0%,#ffb020 100%);border-color:transparent;color:#fff;box-shadow:0 12px 28px rgba(245,158,11,.34)}
+  .stat:nth-child(3n+3){background:linear-gradient(135deg,#06b6d4 0%,#22d3ee 100%);border-color:transparent;color:#fff;box-shadow:0 12px 28px rgba(6,182,212,.34)}
+  .stat .k{color:rgba(255,255,255,.88)}
+}
+@media (prefers-color-scheme: light){
+  .stat:nth-child(3n+1){background:linear-gradient(135deg,#eaf3ff 0%,#d7e8ff 100%);border-color:#cfe2fb}
+  .stat:nth-child(3n+2){background:linear-gradient(135deg,#fff6e5 0%,#ffe8c2 100%);border-color:#fde2b4}
+  .stat:nth-child(3n+3){background:linear-gradient(135deg,#e6fbff 0%,#c9f4fd 100%);border-color:#bfeef7}
+  .stat:nth-child(3n+1) .v{color:#0b3b8c}
+  .stat:nth-child(3n+2) .v{color:#8a4b00}
+  .stat:nth-child(3n+3) .v{color:#075985}
+  .stat .k{color:#3d4a63}
+}
+
+/* controls */
+.input{height:32px;padding:0 10px;border-radius:var(--ctl);border:1px solid var(--line);border-bottom-color:rgba(0,0,0,.2);background:var(--card);font-size:13.5px;outline:none;transition:box-shadow .18s ease,border-color .18s ease}
+.input:focus{border-bottom-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+select.input{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3.5 5 7l3.5-3.5' fill='none' stroke='%238a919c' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--ctl);border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13.5px;font-weight:550;transition:background .15s ease,transform .15s ease}
+.btn:hover{background:var(--hover)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn-sm{height:28px;padding:0 10px;font-size:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.toolbar .input{flex:1;min-width:160px}
+.toolbar select.input{flex:none;min-width:150px}
+.back-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;margin:0 0 6px -8px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
+.back-btn:hover{background:var(--hover);color:var(--text)}
+
+/* tables */
+.table-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:11.5px;font-weight:650;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+.tbl tbody tr{transition:background .15s ease}
+.tbl tbody tr:hover{background:var(--hover)}
+.tbl tbody tr[data-school],.tbl tbody tr[data-event]{cursor:pointer}
+.tbl tbody tr:last-child td{border-bottom:0}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(127,127,127,.12);color:var(--muted);white-space:nowrap}
-.pill.winner{background:rgba(18,183,106,.15);color:var(--green)}
-.pill.participated{background:rgba(47,111,237,.14);color:var(--accent)}
-.pill.applied{background:rgba(245,158,11,.16);color:var(--amber)}
-.bar{height:7px;background:rgba(127,127,127,.15);border-radius:99px;overflow:hidden;min-width:70px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#1b6df0,#6d5cff);border-radius:99px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}}
-select,input{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.toolbar input{flex:1;min-width:160px}
-.toolbar select{width:auto;min-width:150px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--hover-strong,#ececec);color:var(--muted);white-space:nowrap}
+.pill.winner{background:var(--green-soft);color:var(--green)}
+.pill.participated{background:var(--blue-soft);color:var(--blue)}
+.pill.applied{background:var(--amber-soft);color:var(--amber)}
+.pill.st-done{background:var(--green-soft);color:var(--green)}
+.pill.st-active{background:var(--amber-soft);color:var(--amber)}
+.pill.st-cancelled{background:var(--red-soft);color:var(--red)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:var(--hover-strong,#ececec);color:var(--muted);white-space:nowrap}
+.badge.lvl-all{background:var(--accent-soft);color:var(--accent)}
+.badge.lvl-reg{background:var(--blue-soft);color:var(--blue)}
+.bar{height:7px;background:var(--hover-strong,#e5e7eb);border-radius:99px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--pm-primary);border-radius:99px;transition:width .4s ease}
+.rank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--hover-strong,#ececec);font-size:11.5px;font-weight:700;color:var(--muted)}
+.rank.r1{background:linear-gradient(135deg,#ffe29a,#ffb300);color:#6b4b00}
+.rank.r2{background:linear-gradient(135deg,#f1f3f6,#c9ced6);color:#475467}
+.rank.r3{background:linear-gradient(135deg,#f6d7bd,#d99a63);color:#6b3a12}
+.tbl tr.territory-group td{background:var(--hover-strong,#ececec);padding:6px 10px;font-weight:650;font-size:12.5px;border-top:1px solid var(--line)}
+.tbl tr.territory-group.group-city td{background:var(--accent-soft)}
+.tbl tr.territory-group.group-district td{background:var(--red-soft)}
+.tbl tr.territory-group .group-badge{display:inline-block;padding:1px 9px;border-radius:10px;font-size:11.5px;background:var(--card);color:var(--text)}
+.tbl tr.territory-group.group-city .group-badge{color:var(--accent)}
+.tbl tr.territory-group.group-district .group-badge{color:var(--red)}
+.tbl tr.territory-group .group-count{margin-left:8px;font-weight:400;font-size:11.5px;color:var(--muted)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13.5px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .pager .btns{display:flex;gap:6px}
-.pager button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit}
-.pager button:disabled{opacity:.4;cursor:default}
-.empty{padding:22px;text-align:center;color:var(--muted)}
-footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
-.school-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.school-head select{flex:1;min-width:220px}
-.kpis-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
-.kpis-mini div{background:rgba(127,127,127,.08);border-radius:10px;padding:10px 12px}
-.kpis-mini b{display:block;font-size:18px}
-.kpis-mini span{font-size:11.5px;color:var(--muted)}
-@media(max-width:700px){
-  .cards{grid-template-columns:1fr 1fr}
-  table{font-size:12px}
-  th,td{padding:6px}
+
+/* overview layout */
+.ov-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:10px;margin-bottom:10px}
+@media(max-width:1000px){.ov-grid{grid-template-columns:1fr}}
+.ov-svg{width:100%;height:180px;display:block}
+.ov-svg .bar-rect{transform-box:fill-box;transform-origin:bottom;animation:pm-bar .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pm-bar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 0}
+.donut-svg{width:140px;height:140px;flex:none}
+.donut-legend{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted)}
+.donut-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+
+@media(max-width:900px){
+  html,body{height:auto}
+  .app{flex-direction:column;height:auto;overflow:visible}
+  .workspace{height:auto;overflow:visible}
+  .sidebar{width:100%;height:auto;flex-direction:row;align-items:center;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .side-head{padding:0 6px 0 0}.side-head .titles{display:none}
+  .side-nav{flex-direction:row;flex:1}
+  .nav-label{display:none}
+  .side-foot{margin:0 0 0 auto;padding:0;border:0}.side-foot .sync-badge{display:none}
+  main{padding:0 14px 28px;overflow:visible}
+  .panel-head{position:static;padding:16px 0 10px}
+  .stat .v{font-size:22px}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="logo">ДП</div>
-    <div>
-      <h1>Учёт участия школ</h1>
-      <p class="sub">Акции и мероприятия «Движения Первых» · публичная витрина</p>
-    </div>
-    <div class="spacer"></div>
-    <span class="badge" id="syncBadge">Загрузка…</span>
-  </header>
-
-  <div class="cards" id="kpis"></div>
-
-  <div class="grid2">
-    <section class="section card">
-      <h2>Охват по школам</h2>
-      <div style="overflow-x:auto"><table id="schoolsTable">
-        <thead><tr><th>#</th><th>Школа</th><th>Территория</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th>Охват</th></tr></thead>
-        <tbody></tbody>
-      </table></div>
-    </section>
-
-    <section class="section card">
-      <h2>Мероприятия</h2>
-      <div class="toolbar">
-        <input id="evSearch" placeholder="Поиск мероприятия…">
-        <select id="evLevel">
-          <option value="all">Все уровни</option>
-        </select>
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M2.5 13V8M6.2 13V4.5M9.8 13V10M13.5 13V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+      <div class="titles">
+        <h1>Учёт участия школ</h1>
+        <p class="sub">Движение Первых · витрина</p>
       </div>
-      <div style="overflow-x:auto"><table id="eventsTable">
-        <thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th class="num">Школ</th><th class="num">Регистраций</th></tr></thead>
-        <tbody></tbody>
-      </table></div>
-      <div class="pager">
-        <span id="evInfo"></span>
-        <div class="btns">
-          <button id="evPrev" type="button">← Назад</button>
-          <button id="evNext" type="button">Вперёд →</button>
+    </div>
+    <nav class="side-nav">
+      <button class="tab active" data-tab="overview" type="button">
+        <span class="nav-ico"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.35"/><rect x="11" y="3" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.35"/><rect x="3" y="11" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.35"/><rect x="11" y="11" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.35"/></svg></span>
+        <span class="nav-label">Обзор</span>
+      </button>
+      <button class="tab" data-tab="schools" type="button">
+        <span class="nav-ico"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M2.8 17V7.6L10 4.2l7.2 3.4V17M2.8 17h14.4M7.4 17v-4.6h5.2V17M6.6 9.6h1M9.5 9.6h1M12.4 9.6h1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="nav-label">Школы</span>
+        <span class="count" id="cntSchools">0</span>
+      </button>
+      <button class="tab" data-tab="events" type="button">
+        <span class="nav-ico"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="3.2" y="4.6" width="13.6" height="12.2" rx="1.6" stroke="currentColor" stroke-width="1.35"/><path d="M3.2 8.4h13.6M7 2.9v3.2M13 2.9v3.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg></span>
+        <span class="nav-label">Мероприятия</span>
+        <span class="count" id="cntEvents">0</span>
+      </button>
+      <button class="tab" data-tab="reports" type="button">
+        <span class="nav-ico"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3.2 16.5V11M7.9 16.5V5.5M12.6 16.5V9M17.3 16.5V3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        <span class="nav-label">Отчёты</span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <span class="sync-badge" id="syncBadge">Загрузка…</span>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <main>
+      <!-- ОБЗОР -->
+      <section class="panel active" id="panel-overview">
+        <div class="panel-head">
+          <div>
+            <h2>Обзор</h2>
+            <p class="hint">Ключевые цифры и ближайшие дедлайны.</p>
+          </div>
         </div>
-      </div>
-    </section>
-  </div>
-  <section class="section card" style="margin-top:14px">
-    <h2>Результаты школы</h2>
-    <div class="school-head">
-      <select id="schoolSelect"></select>
-    </div>
-    <div class="kpis-mini" id="schoolMini"></div>
-    <div class="toolbar">
-      <input id="sdSearch" placeholder="Поиск мероприятия…">
-      <select id="sdStatus">
-        <option value="all">Все статусы</option>
-        <option value="applied">Заявка</option>
-        <option value="participated">Участвовала</option>
-        <option value="winner">Призёр</option>
-      </select>
-    </div>
-    <div style="overflow-x:auto"><table id="schoolDetail">
-      <thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th>Статус</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <div class="pager">
-      <span id="sdInfo"></span>
-      <div class="btns">
-        <button id="sdPrev" type="button">← Назад</button>
-        <button id="sdNext" type="button">Вперёд →</button>
-      </div>
-    </div>
-  </section>
+        <div class="stats" id="ovStats"></div>
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-head"><h3>Динамика по месяцам</h3><span class="hint">регистрации / участие</span></div>
+            <div id="ovMonthsSvg"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Топ школ по охвату</h3></div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Школа</th><th class="num">Охват</th><th class="num">Регистраций</th></tr></thead>
+              <tbody id="ovTop"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-head"><h3>Ближайшие дедлайны</h3></div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Мероприятие</th><th>Дедлайн</th><th>Осталось</th></tr></thead>
+              <tbody id="ovDeadlines"></tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>По уровням</h3><span class="hint">доля мероприятий</span></div>
+            <div class="donut-wrap" id="ovDonut"></div>
+          </div>
+        </div>
+      </section>
 
-  <footer>Данные обновляются автоматически. Если таблица пуста — обновите страницу через минуту.</footer>
+      <!-- ШКОЛЫ -->
+      <section class="panel" id="panel-schools">
+        <div id="schoolsList">
+          <div class="panel-head">
+            <div>
+              <h2>Школы</h2>
+              <p class="hint">Нажмите на школу, чтобы открыть её результаты.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <input class="input" id="schoolSearch" placeholder="Поиск школы…">
+              <select class="input" id="schoolTerritory"><option value="all">Все территории</option></select>
+              <span class="hint" id="schoolListHint"></span>
+            </div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th style="width:36px">#</th><th>Школа</th><th>Территория</th><th class="num">На сайте</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th style="min-width:140px">Охват</th></tr></thead>
+              <tbody id="schoolsTable"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div id="schoolDetail" class="hidden"></div>
+      </section>
+
+      <!-- МЕРОПРИЯТИЯ -->
+      <section class="panel" id="panel-events">
+        <div id="eventsList">
+          <div class="panel-head">
+            <div>
+              <h2>Мероприятия</h2>
+              <p class="hint">Нажмите на мероприятие, чтобы открыть его результаты.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <input class="input" id="eventSearch" placeholder="Поиск мероприятия…">
+              <select class="input" id="eventLevel"><option value="all">Все уровни</option></select>
+              <select class="input" id="eventType"><option value="all">Все типы</option></select>
+              <span class="hint" id="eventListHint"></span>
+            </div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th class="num">Школ</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead>
+              <tbody id="eventsTable"></tbody>
+            </table></div>
+            <div class="pager"><span id="evInfo"></span><div class="btns"><button class="btn btn-sm" id="evPrev" type="button">← Назад</button><button class="btn btn-sm" id="evNext" type="button">Вперёд →</button></div></div>
+          </div>
+        </div>
+        <div id="eventDetail" class="hidden"></div>
+      </section>
+
+      <!-- ОТЧЁТЫ -->
+      <section class="panel" id="panel-reports">
+        <div class="panel-head">
+          <div>
+            <h2>Отчёты</h2>
+            <p class="hint">Сводки по школам и мероприятиям.</p>
+          </div>
+        </div>
+        <div class="stats" id="repStats"></div>
+        <div class="card">
+          <div class="card-head"><h3>Охват по школам <span class="hint">· рейтинг</span></h3></div>
+          <div class="table-wrap"><table class="tbl">
+            <thead><tr><th style="width:36px">#</th><th>Школа</th><th class="num">На сайте</th><th class="num">План</th><th class="num">Вып., %</th><th style="min-width:140px">Охват</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th class="num">Призёр</th></tr></thead>
+            <tbody id="repSchools"></tbody>
+          </table></div>
+        </div>
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-head"><h3>По территориям</h3></div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Территория</th><th class="num">Школ</th><th class="num">На сайте</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th style="min-width:130px">Средний охват</th></tr></thead>
+              <tbody id="repTerritories"></tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>По уровням</h3></div>
+            <div class="table-wrap"><table class="tbl">
+              <thead><tr><th>Уровень</th><th class="num">Мероприятий</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th style="min-width:130px">Средний охват</th></tr></thead>
+              <tbody id="repLevels"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Охват по мероприятиям</h3></div>
+          <div class="table-wrap"><table class="tbl">
+            <thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th class="num">Школ участвовало</th><th class="num">План</th><th class="num">Регистраций</th><th class="num">Участвовало</th><th style="min-width:120px">Охват</th></tr></thead>
+            <tbody id="repEvents"></tbody>
+          </table></div>
+          <div class="pager"><span id="repInfo"></span><div class="btns"><button class="btn btn-sm" id="repPrev" type="button">← Назад</button><button class="btn btn-sm" id="repNext" type="button">Вперёд →</button></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>
 
 <script src="config.js"></script>
@@ -163,222 +366,496 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS = { none: 'Не участвовала', applied: 'Заявка', participated: 'Участвовала', winner: 'Призёр' };
+const EVENT_STATUS = { planned: 'Запланировано', active: 'Идёт', done: 'Завершено', cancelled: 'Отменено' };
+const LEVEL_CLASS = { 'всероссийское': 'lvl-all', 'региональное': 'lvl-reg', 'муниципальное': 'lvl-mun' };
 const PAGE_SIZE = 25;
 
-let data = null;
-let selectedSchool = '';
-let evPage = 0, evQuery = '', evLevelFilter = 'all';
-let sdPage = 0, sdQuery = '', sdStatusFilter = 'all';
-let evRowsCache = [];
-let sdRowsCache = [];
+let data = { schools: [], events: [], parts: {} };
+let ui = { tab: 'overview', schoolDetailId: null, eventDetailId: null, eventPage: 0, repPage: 0, eventQuery: '', eventLevel: 'all', eventType: 'all', schoolQuery: '', schoolTerritory: 'all' };
+let evRows = [], repRows = [];
 
 function fmtDate(iso) {
   if (!iso) return '';
   const d = new Date(iso + 'T00:00:00');
   return isNaN(d) ? iso : d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
 }
-function evDate(e) {
+function evRange(e) {
   if (e.start && e.end) return fmtDate(e.start) + ' — ' + fmtDate(e.end);
   if (e.start) return 'с ' + fmtDate(e.start);
   if (e.end) return 'до ' + fmtDate(e.end);
-  return '—';
+  return 'дата не указана';
 }
-function st(evId, schId) {
-  const r = data.parts[evId] && data.parts[evId][schId];
-  return (r && r.status) ? r.status : 'none';
+function rec(evId, schId) { return (data.parts[evId] && data.parts[evId][schId]) || {}; }
+function st(evId, schId) { const r = rec(evId, schId); return r.status || 'none'; }
+function cnt(evId, schId) { return Math.max(0, Math.floor(Number(rec(evId, schId).count) || 0)); }
+function att(evId, schId) { return Math.max(0, Math.floor(Number(rec(evId, schId).attended) || 0)); }
+function pln(evId, schId) { return Math.max(0, Math.floor(Number(rec(evId, schId).plan) || 0)); }
+function siteOf(s) { return Math.max(0, Math.floor(Number(s && s.siteCount) || 0)); }
+function sitePlanOf(s) { return Math.max(0, Math.floor(Number(s && s.sitePlan) || 0)); }
+function terr(s) { return s.territory || 'Не указана'; }
+function evAnchor(e) {
+  const raw = e.start || e.end || e.deadline || '';
+  if (!raw) return null;
+  const d = new Date(raw + 'T00:00:00');
+  return isNaN(d) ? null : d;
 }
-function cnt(evId, schId) { const r = data.parts[evId] && data.parts[evId][schId]; return Math.max(0, Math.floor(Number(r && r.count) || 0)); }
-function att(evId, schId) { const r = data.parts[evId] && data.parts[evId][schId]; return Math.max(0, Math.floor(Number(r && r.attended) || 0)); }
-function pln(evId, schId) { const r = data.parts[evId] && data.parts[evId][schId]; return Math.max(0, Math.floor(Number(r && r.plan) || 0)); }
+function evStatus(e) {
+  if (e.status && EVENT_STATUS[e.status]) return e.status;
+  const d = evAnchor(e);
+  if (!d) return 'planned';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return d.getTime() < today.getTime() ? 'done' : 'planned';
+}
+function activeEvents() { return data.events.filter((e) => !e.archived); }
+function activeSchools() { return data.schools.filter((s) => !s.archived); }
 
-function render() {
-  const schools = data.schools || [];
-  const events = data.events || [];
-  let reg = 0, attSum = 0;
-  events.forEach((e) => schools.forEach((s) => { reg += cnt(e.id, s.id); attSum += att(e.id, s.id); }));
-  const cards = [
-    ['Школ', schools.length],
-    ['Мероприятий', events.length],
-    ['Регистраций', reg],
-    ['Участвовало, чел.', attSum]
-  ];
-  $('#kpis').innerHTML = cards.map(([k, v]) => '<div class="card kpi"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('');
-
-  const sRows = schools.map((s) => {
-    let regS = 0, attS = 0, part = 0;
+function calc() {
+  const schools = activeSchools();
+  const events = activeEvents();
+  const schoolRows = schools.map((s) => {
+    let reg = 0, a = 0, part = 0, win = 0, planApps = 0;
     events.forEach((e) => {
-      regS += cnt(e.id, s.id);
-      attS += att(e.id, s.id);
+      reg += cnt(e.id, s.id);
+      a += att(e.id, s.id);
+      planApps += pln(e.id, s.id);
       const x = st(e.id, s.id);
       if (x === 'participated' || x === 'winner') part++;
+      if (x === 'winner') win++;
     });
     const cov = events.length ? Math.round(part / events.length * 100) : 0;
-    return { s: s, reg: regS, att: attS, cov: cov };
-  }).sort((a, b) => (b.cov - a.cov) || a.s.name.localeCompare(b.s.name, 'ru'));
-
-  $('#schoolsTable tbody').innerHTML = sRows.length
-    ? sRows.map((r, i) =>
-        '<tr><td>' + (i + 1) + '</td><td>' + esc(r.s.name) + '</td><td>' + esc(r.s.territory || '—') + '</td>' +
-        '<td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td>' +
-        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
-      ).join('')
-    : '<tr><td colspan="6" class="empty">Данных пока нет</td></tr>';
-
-  evRowsCache = events.map((e) => {
-    let part = 0, regE = 0;
+    const site = siteOf(s), sp = sitePlanOf(s);
+    return { s, reg, att: a, part, win, planApps, cov, site, plan: sp, planPct: sp ? Math.round(site / sp * 100) : null };
+  });
+  const eventRows = events.map((e) => {
+    let part = 0, reg = 0, a = 0, win = 0;
     schools.forEach((s) => {
-      regE += cnt(e.id, s.id);
       const x = st(e.id, s.id);
       if (x === 'participated' || x === 'winner') part++;
+      if (x === 'winner') win++;
+      reg += cnt(e.id, s.id);
+      a += att(e.id, s.id);
     });
-    return { e: e, part: part, reg: regE };
-  }).sort((a, b) => String(b.e.start || '').localeCompare(String(a.e.start || '')));
+    const cov = schools.length ? Math.round(part / schools.length * 100) : 0;
+    const plan = Math.max(0, Math.floor(Number(e.planReg) || 0));
+    return { e, part, reg, att: a, win, cov, plan, planPct: plan ? Math.round(reg / plan * 100) : null };
+  });
+  return { schools, events, schoolRows, eventRows };
+}
 
-  const levels = Array.from(new Set(events.map((e) => e.level || 'другое'))).sort((a, b) => a.localeCompare(b, 'ru'));
-  const lvlSel = $('#evLevel');
-  const curLvl = evLevelFilter;
-  lvlSel.innerHTML = '<option value="all">Все уровни</option>' + levels.map((l) => '<option value="' + esc(l) + '">' + esc(l) + '</option>').join('');
-  lvlSel.value = levels.includes(curLvl) ? curLvl : 'all';
-  if (!levels.includes(curLvl)) evLevelFilter = 'all';
+/* ---------- ОБЗОР ---------- */
+function renderOverview() {
+  const { schools, events, schoolRows } = calc();
+  let reg = 0, a = 0, site = 0, plan = 0, siteWithPlan = 0;
+  events.forEach((e) => schools.forEach((s) => { reg += cnt(e.id, s.id); a += att(e.id, s.id); }));
+  schools.forEach((s) => { site += siteOf(s); const p = sitePlanOf(s); if (p) { plan += p; siteWithPlan += siteOf(s); } });
+  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  const conv = reg ? Math.round(a / reg * 100) : null;
+  const avg = schools.length && events.length ? Math.round(schoolRows.reduce((x, r) => x + r.cov, 0) / schools.length) : null;
+  const cards = [
+    ['Школ', schools.length], ['Мероприятий', events.length],
+    ['Регистраций', reg], ['Участвовало, чел.', a],
+    ['На сайте Движения', site], ['План на сайте', plan],
+    ['Выполнение плана', planPct === null ? '—' : planPct + '%'],
+    ['Доходимость', conv === null ? '—' : conv + '%'],
+    ['Средний охват', avg === null ? '—' : avg + '%']
+  ];
+  $('#ovStats').innerHTML = cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('');
 
-  renderEventsTable();
+  // months chart
+  const months = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), label: d.toLocaleDateString('ru-RU', { month: 'short' }), reg: 0, att: 0 });
+  }
+  const mm = new Map(months.map((m) => [m.key, m]));
+  events.forEach((e) => {
+    const d = evAnchor(e);
+    if (!d) return;
+    const m = mm.get(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+    if (!m) return;
+    schools.forEach((s) => { m.reg += cnt(e.id, s.id); m.att += att(e.id, s.id); });
+  });
+  const maxVal = Math.max(1, ...months.map((m) => Math.max(m.reg, m.att)));
+  const w = 560, h = 180, padL = 34, padB = 24, padT = 10;
+  const plotW = w - padL - 8, plotH = h - padT - padB;
+  const step = plotW / months.length, bw = Math.min(16, step / 3);
+  let svg = '<svg class="ov-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">';
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + plotH - plotH * g / 4;
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - 8) + '" y2="' + y + '" stroke="var(--line-2)" stroke-width="1"/>';
+    svg += '<text x="' + (padL - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9" fill="var(--muted)">' + Math.round(maxVal * g / 4) + '</text>';
+  }
+  months.forEach((m, i) => {
+    const cx = padL + step * i + step / 2;
+    const hr = m.reg ? Math.max(2, plotH * m.reg / maxVal) : 0;
+    const ha = m.att ? Math.max(2, plotH * m.att / maxVal) : 0;
+    if (hr) svg += '<rect class="bar-rect" style="animation-delay:' + (i * 60) + 'ms" x="' + (cx - bw - 2) + '" y="' + (padT + plotH - hr) + '" width="' + bw + '" height="' + hr + '" rx="3" fill="#2f6fed"/>';
+    if (ha) svg += '<rect class="bar-rect" style="animation-delay:' + (i * 60 + 40) + 'ms" x="' + (cx + 2) + '" y="' + (padT + plotH - ha) + '" width="' + bw + '" height="' + ha + '" rx="3" fill="#22b8a6"/>';
+    svg += '<text x="' + cx + '" y="' + (h - 8) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + esc(m.label) + '</text>';
+  });
+  svg += '</svg>';
+  $('#ovMonthsSvg').innerHTML = svg;
 
-  const sel = $('#schoolSelect');
-  const prev = selectedSchool;
-  sel.innerHTML = schools.map((s) => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('');
-  if (prev && schools.some((s) => s.id === prev)) sel.value = prev;
-  else if (schools.length) sel.value = schools[0].id;
-  if (selectedSchool !== sel.value) sdPage = 0;
-  selectedSchool = sel.value;
+  const top = schoolRows.slice().sort((x, y) => (y.cov - x.cov) || (y.reg - x.reg)).slice(0, 5);
+  $('#ovTop').innerHTML = top.length
+    ? top.map((r) => '<tr data-open-school="' + r.s.id + '"><td>' + esc(r.s.name) + '</td><td class="num">' + (events.length ? r.cov + '%' : '—') + '</td><td class="num">' + r.reg + '</td></tr>').join('')
+    : '<tr><td colspan="3" class="empty">Пока нет данных.</td></tr>';
+
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dl = events.filter((e) => e.deadline).map((e) => {
+    const d = new Date(e.deadline + 'T00:00:00');
+    return isNaN(d) ? null : { e, days: Math.round((d.getTime() - today.getTime()) / 86400000) };
+  }).filter(Boolean).filter((x) => x.days >= -30).sort((x, y) => x.days - y.days).slice(0, 5);
+  $('#ovDeadlines').innerHTML = dl.length
+    ? dl.map((x) => {
+        let label, cls = '';
+        if (x.days < 0) { label = 'просрочен'; cls = 'deadline-warn'; }
+        else if (x.days === 0) { label = 'сегодня'; cls = 'deadline-warn'; }
+        else label = 'через ' + x.days + ' дн.';
+        return '<tr data-open-event="' + x.e.id + '"><td>' + esc(x.e.name) + '</td><td>' + esc(fmtDate(x.e.deadline)) + '</td><td class="' + cls + '">' + label + '</td></tr>';
+      }).join('')
+    : '<tr><td colspan="3" class="empty">Ближайших дедлайнов нет.</td></tr>';
+
+  // donut by level
+  const box = $('#ovDonut');
+  if (!events.length) { box.innerHTML = '<div class="empty">Пока нет мероприятий.</div>'; }
+  else {
+    const order = ['всероссийское', 'региональное', 'муниципальное', 'другое'];
+    const colors = ['#2f6fed', '#6d5cff', '#22b8a6', '#f59e0b'];
+    const counts = {};
+    events.forEach((e) => { const l = e.level || 'другое'; counts[l] = (counts[l] || 0) + 1; });
+    const keys = Object.keys(counts).sort((x, y) => (order.indexOf(x) === -1 ? 99 : order.indexOf(x)) - (order.indexOf(y) === -1 ? 99 : order.indexOf(y)));
+    const total = events.length, r = 52, c = 2 * Math.PI * r;
+    let off = 0, dsvg = '<svg class="donut-svg" viewBox="0 0 140 140"><circle cx="70" cy="70" r="' + r + '" fill="none" stroke="var(--hover-strong,#ececec)" stroke-width="18"/>';
+    keys.forEach((k, i) => {
+      const len = counts[k] / total * c;
+      dsvg += '<circle cx="70" cy="70" r="' + r + '" fill="none" stroke="' + colors[i % 4] + '" stroke-width="18" stroke-dasharray="' + len.toFixed(1) + ' ' + (c - len).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 70 70)"/>';
+      off += len;
+    });
+    dsvg += '<text x="70" y="66" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">' + total + '</text><text x="70" y="82" text-anchor="middle" font-size="9" fill="var(--muted)">мероприятий</text></svg>';
+    const legend = '<div class="donut-legend">' + keys.map((k, i) => '<span><i style="background:' + colors[i % 4] + '"></i>' + esc(k) + ' — ' + counts[k] + ' (' + Math.round(counts[k] / total * 100) + '%)</span>').join('') + '</div>';
+    box.innerHTML = dsvg + legend;
+  }
+}
+
+/* ---------- ШКОЛЫ ---------- */
+function renderSchools() {
+  const { schoolRows } = calc();
+  const terrSel = $('#schoolTerritory');
+  const territories = Array.from(new Set(data.schools.map((s) => s.territory).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+  if (ui.schoolTerritory !== 'all' && !territories.includes(ui.schoolTerritory)) ui.schoolTerritory = 'all';
+  terrSel.innerHTML = '<option value="all">Все территории</option>' + territories.map((t) => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  terrSel.value = ui.schoolTerritory;
+
+  const q = ui.schoolQuery.trim().toLowerCase();
+  const rows = schoolRows
+    .filter((r) => ui.schoolTerritory === 'all' || (r.s.territory || '') === ui.schoolTerritory)
+    .filter((r) => !q || r.s.name.toLowerCase().includes(q))
+    .sort((x, y) => (y.cov - x.cov) || x.s.name.localeCompare(y.s.name, 'ru'));
+  $('#schoolListHint').textContent = rows.length + ' из ' + schoolRows.length;
+  $('#schoolsTable').innerHTML = rows.length
+    ? rows.map((r, i) =>
+        '<tr data-open-school="' + r.s.id + '"><td><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
+        '<td>' + esc(r.s.name) + '</td><td>' + esc(terr(r.s)) + '</td>' +
+        '<td class="num">' + r.site + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td>' +
+        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
+      ).join('')
+    : '<tr><td colspan="7" class="empty">' + (schoolRows.length ? 'Ничего не найдено' : 'Данных пока нет') + '</td></tr>';
   renderSchoolDetail();
 }
 
-function filteredEvents() {
-  const q = evQuery.trim().toLowerCase();
-  return evRowsCache.filter((r) => {
-    if (evLevelFilter !== 'all' && (r.e.level || 'другое') !== evLevelFilter) return false;
-    if (q && !r.e.name.toLowerCase().includes(q)) return false;
-    return true;
-  });
-}
-
-function renderEventsTable() {
-  const schools = (data && data.schools) || [];
-  const rows = filteredEvents();
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  if (evPage >= pages) evPage = pages - 1;
-  if (evPage < 0) evPage = 0;
-  const slice = rows.slice(evPage * PAGE_SIZE, evPage * PAGE_SIZE + PAGE_SIZE);
-  $('#eventsTable tbody').innerHTML = slice.length
-    ? slice.map((r) =>
-        '<tr><td>' + esc(r.e.name) + '</td><td><span class="pill">' + esc(r.e.level || '—') + '</span></td>' +
-        '<td>' + esc(evDate(r.e)) + '</td><td class="num">' + r.part + ' из ' + schools.length + '</td>' +
-        '<td class="num">' + r.reg + '</td></tr>'
-      ).join('')
-    : '<tr><td colspan="5" class="empty">' + (evRowsCache.length ? 'Ничего не найдено' : 'Данных пока нет') + '</td></tr>';
-  $('#evInfo').textContent = rows.length
-    ? 'Показано ' + (evPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (evPage + 1) * PAGE_SIZE) + ' из ' + rows.length
-    : 'Нет мероприятий';
-  $('#evPrev').disabled = evPage <= 0;
-  $('#evNext').disabled = evPage >= pages - 1;
-}
-
 function renderSchoolDetail() {
-  const schools = data.schools || [];
-  const events = data.events || [];
-  const school = schools.find((s) => s.id === selectedSchool);
-  const mini = $('#schoolMini');
-  if (!school) {
-    mini.innerHTML = '';
-    $('#schoolDetail tbody').innerHTML = '<tr><td colspan="6" class="empty">Выберите школу</td></tr>';
-    $('#sdInfo').textContent = '';
-    return;
-  }
-  let regS = 0, attS = 0, part = 0, win = 0, planS = 0;
-  const rows = events.filter((e) => {
-    const x = st(e.id, school.id);
-    const c = cnt(e.id, school.id);
-    const a = att(e.id, school.id);
-    const p = pln(e.id, school.id);
-    if (x === 'none' && !c && !a && !p) return false;
-    regS += c; attS += a; planS += p;
-    if (x === 'participated' || x === 'winner') part++;
-    if (x === 'winner') win++;
+  const wrap = $('#schoolsList');
+  const box = $('#schoolDetail');
+  if (!ui.schoolDetailId) { box.classList.add('hidden'); wrap.classList.remove('hidden'); return; }
+  const { events, schoolRows } = calc();
+  const row = schoolRows.find((r) => r.s.id === ui.schoolDetailId);
+  if (!row) { ui.schoolDetailId = null; box.classList.add('hidden'); wrap.classList.remove('hidden'); return; }
+  wrap.classList.add('hidden'); box.classList.remove('hidden');
+  const s = row.s;
+  const cards = [
+    ['Мероприятий с участием', row.part], ['План заявок', row.planApps],
+    ['Регистраций', row.reg], ['Участвовало, чел.', row.att],
+    ['На сайте Движения', row.site], ['План регистраций', row.plan],
+    ['Выполнение плана', row.planPct === null ? '—' : row.planPct + '%'],
+    ['Призёр', row.win], ['Охват', events.length ? row.cov + '%' : '—']
+  ];
+  const evsWithData = events.filter((e) => st(e.id, s.id) !== 'none' || cnt(e.id, s.id) || att(e.id, s.id) || pln(e.id, s.id))
+    .sort((x, y) => String(y.start || '').localeCompare(String(x.start || '')));
+  box.innerHTML =
+    '<button class="back-btn" data-back-school type="button">← Все школы</button>' +
+    '<div class="panel-head"><div><h2>' + esc(s.name) + '</h2>' +
+      '<p class="hint">' + evsWithData.length + ' ' + plural(evsWithData.length, 'мероприятие', 'мероприятия', 'мероприятий') + ' с участием · ' + esc(terr(s)) + '</p></div></div>' +
+    '<div class="stats">' + cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('') + '</div>' +
+    '<div class="card"><div class="card-head"><h3>Мероприятия, где участвует школа</h3></div><div class="table-wrap"><table class="tbl">' +
+      '<thead><tr><th>Мероприятие</th><th>Уровень</th><th>Дата</th><th>Статус</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead><tbody>' +
+      (evsWithData.length ? evsWithData.map((e) =>
+        '<tr data-open-event="' + e.id + '"><td>' + esc(e.name) + '</td>' +
+        '<td><span class="badge ' + (LEVEL_CLASS[e.level] || 'lvl-other') + '">' + esc(e.level || 'другое') + '</span></td>' +
+        '<td>' + esc(evRange(e)) + '</td>' +
+        '<td><span class="pill ' + st(e.id, s.id) + '">' + esc(STATUS[st(e.id, s.id)]) + '</span></td>' +
+        '<td class="num">' + pln(e.id, s.id) + '</td><td class="num">' + cnt(e.id, s.id) + '</td><td class="num">' + att(e.id, s.id) + '</td></tr>'
+      ).join('') : '<tr><td colspan="7" class="empty">У школы пока нет отметок.</td></tr>') +
+      '</tbody></table></div></div>';
+}
+
+/* ---------- МЕРОПРИЯТИЯ ---------- */
+function filteredEventRows() {
+  const { eventRows } = calc();
+  const q = ui.eventQuery.trim().toLowerCase();
+  return eventRows.filter((r) => {
+    if (ui.eventLevel !== 'all' && (r.e.level || 'другое') !== ui.eventLevel) return false;
+    if (ui.eventType !== 'all' && (r.e.type || 'другое') !== ui.eventType) return false;
+    if (q && !r.e.name.toLowerCase().includes(q) && !(r.e.project || '').toLowerCase().includes(q)) return false;
     return true;
-  }).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
-
-  const cov = events.length ? Math.round(part / events.length * 100) : 0;
-  const site = Math.max(0, Math.floor(Number(school.siteCount) || 0));
-  const plan = Math.max(0, Math.floor(Number(school.sitePlan) || 0));
-  const planPct = plan ? Math.round(site / plan * 100) : null;
-  mini.innerHTML = [
-    ['Охват', cov + '%'],
-    ['Мероприятий с участием', rows.length],
-    ['Регистраций', regS],
-    ['Участвовало, чел.', attS],
-    ['План заявок', planS],
-    ['Призёр', win],
-    ['На сайте', site],
-    ['План на сайте', plan ? site + ' / ' + plan + ' (' + planPct + '%)' : '—'],
-    ['Территория', school.territory || '—']
-  ].map(([k, v]) => '<div><b>' + esc(v) + '</b><span>' + k + '</span></div>').join('');
-
-  sdRowsCache = rows;
-  renderSchoolTable();
+  }).sort((x, y) => String(y.e.start || '').localeCompare(String(x.e.start || '')));
 }
 
-function renderSchoolTable() {
-  const school = (data.schools || []).find((s) => s.id === selectedSchool);
-  if (!school) { $('#schoolDetail tbody').innerHTML = '<tr><td colspan="6" class="empty">Выберите школу</td></tr>'; return; }
-  const q = sdQuery.trim().toLowerCase();
-  let rows = sdRowsCache;
-  if (sdStatusFilter !== 'all') rows = rows.filter((e) => st(e.id, school.id) === sdStatusFilter);
-  if (q) rows = rows.filter((e) => e.name.toLowerCase().includes(q));
+function renderEvents() {
+  const { events } = calc();
+  const levels = Array.from(new Set(events.map((e) => e.level || 'другое'))).sort((a, b) => a.localeCompare(b, 'ru'));
+  const types = Array.from(new Set(events.map((e) => e.type || 'другое'))).sort((a, b) => a.localeCompare(b, 'ru'));
+  const lvlSel = $('#eventLevel');
+  if (ui.eventLevel !== 'all' && !levels.includes(ui.eventLevel)) ui.eventLevel = 'all';
+  lvlSel.innerHTML = '<option value="all">Все уровни</option>' + levels.map((l) => '<option value="' + esc(l) + '">' + esc(l) + '</option>').join('');
+  lvlSel.value = ui.eventLevel;
+  const typeSel = $('#eventType');
+  if (ui.eventType !== 'all' && !types.includes(ui.eventType)) ui.eventType = 'all';
+  typeSel.innerHTML = '<option value="all">Все типы</option>' + types.map((t) => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  typeSel.value = ui.eventType;
+
+  const rows = filteredEventRows();
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  if (sdPage >= pages) sdPage = pages - 1;
-  if (sdPage < 0) sdPage = 0;
-  const slice = rows.slice(sdPage * PAGE_SIZE, sdPage * PAGE_SIZE + PAGE_SIZE);
-  $('#schoolDetail tbody').innerHTML = slice.length
-    ? slice.map((e) =>
-        '<tr><td>' + esc(e.name) + '</td><td><span class="pill">' + esc(e.level || '—') + '</span></td>' +
-        '<td>' + esc(evDate(e)) + '</td><td><span class="pill ' + st(e.id, school.id) + '">' + esc(STATUS[st(e.id, school.id)]) + '</span></td>' +
-        '<td class="num">' + cnt(e.id, school.id) + '</td><td class="num">' + att(e.id, school.id) + '</td></tr>'
+  if (ui.eventPage >= pages) ui.eventPage = pages - 1;
+  if (ui.eventPage < 0) ui.eventPage = 0;
+  const slice = rows.slice(ui.eventPage * PAGE_SIZE, ui.eventPage * PAGE_SIZE + PAGE_SIZE);
+  $('#eventListHint').textContent = rows.length + ' из ' + events.length;
+  $('#eventsTable').innerHTML = slice.length
+    ? slice.map((r) =>
+        '<tr data-open-event="' + r.e.id + '"><td>' + esc(r.e.name) + (r.e.project ? ' <span class="badge">' + esc(r.e.project) + '</span>' : '') + '</td>' +
+        '<td><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
+        '<td>' + esc(evRange(r.e)) + '</td><td class="num">' + r.part + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td></tr>'
       ).join('')
-    : '<tr><td colspan="6" class="empty">' + (sdRowsCache.length ? 'Ничего не найдено' : 'У школы пока нет отметок') + '</td></tr>';
-  $('#sdInfo').textContent = rows.length
-    ? 'Показано ' + (sdPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (sdPage + 1) * PAGE_SIZE) + ' из ' + rows.length
-    : 'Нет записей';
-  $('#sdPrev').disabled = sdPage <= 0;
-  $('#sdNext').disabled = sdPage >= pages - 1;
+    : '<tr><td colspan="6" class="empty">' + (events.length ? 'Ничего не найдено' : 'Данных пока нет') + '</td></tr>';
+  $('#evInfo').textContent = rows.length ? 'Показано ' + (ui.eventPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (ui.eventPage + 1) * PAGE_SIZE) + ' из ' + rows.length : 'Нет мероприятий';
+  $('#evPrev').disabled = ui.eventPage <= 0;
+  $('#evNext').disabled = ui.eventPage >= pages - 1;
+  renderEventDetail();
 }
 
-function bindControls() {
-  $('#evSearch').addEventListener('input', (e) => { evQuery = e.target.value; evPage = 0; renderEventsTable(); });
-  $('#evLevel').addEventListener('change', (e) => { evLevelFilter = e.target.value; evPage = 0; renderEventsTable(); });
-  $('#evPrev').addEventListener('click', () => { evPage--; renderEventsTable(); });
-  $('#evNext').addEventListener('click', () => { evPage++; renderEventsTable(); });
+function renderEventDetail() {
+  const wrap = $('#eventsList');
+  const box = $('#eventDetail');
+  if (!ui.eventDetailId) { box.classList.add('hidden'); wrap.classList.remove('hidden'); return; }
+  const { schools, events, eventRows } = calc();
+  const ev = events.find((e) => e.id === ui.eventDetailId);
+  const row = eventRows.find((r) => r.e.id === ui.eventDetailId);
+  if (!ev || !row) { ui.eventDetailId = null; box.classList.add('hidden'); wrap.classList.remove('hidden'); return; }
+  wrap.classList.add('hidden'); box.classList.remove('hidden');
+  const cards = [
+    ['Школ участвовало', row.part + ' из ' + schools.length], ['План регистраций', row.plan],
+    ['Регистраций', row.reg], ['Выполнение плана', row.planPct === null ? '—' : row.planPct + '%'],
+    ['Участвовало, чел.', row.att], ['Призёров', row.win],
+    ['Охват', schools.length ? row.cov + '%' : '—']
+  ];
+  const list = schools.filter((s) => st(ev.id, s.id) !== 'none' || cnt(ev.id, s.id) || att(ev.id, s.id) || pln(ev.id, s.id));
+  box.innerHTML =
+    '<button class="back-btn" data-back-event type="button">← Все мероприятия</button>' +
+    '<div class="panel-head"><div><h2>' + esc(ev.name) + '</h2>' +
+      '<p class="hint">' + esc(evRange(ev)) + ' · ' + esc(ev.level || 'другое') + (ev.type ? ' · ' + esc(ev.type) : '') + (ev.project ? ' · ' + esc(ev.project) : '') + ' · ' + esc(EVENT_STATUS[evStatus(ev)]) + (ev.deadline ? ' · заявки до ' + esc(fmtDate(ev.deadline)) : '') + '</p></div></div>' +
+    '<div class="stats">' + cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('') + '</div>' +
+    (ev.note ? '<div class="card"><div class="hint">' + esc(ev.note) + '</div></div>' : '') +
+    '<div class="card"><div class="card-head"><h3>Школы</h3></div><div class="table-wrap"><table class="tbl">' +
+      '<thead><tr><th>Школа</th><th>Статус</th><th class="num">План заявок</th><th class="num">Регистраций</th><th class="num">Участвовало</th></tr></thead><tbody>' +
+      (list.length ? list.map((s) =>
+        '<tr data-open-school="' + s.id + '"><td>' + esc(s.name) + '</td>' +
+        '<td><span class="pill ' + st(ev.id, s.id) + '">' + esc(STATUS[st(ev.id, s.id)]) + '</span></td>' +
+        '<td class="num">' + pln(ev.id, s.id) + '</td><td class="num">' + cnt(ev.id, s.id) + '</td><td class="num">' + att(ev.id, s.id) + '</td></tr>'
+      ).join('') : '<tr><td colspan="5" class="empty">Отметок по школам нет.</td></tr>') +
+      '</tbody></table></div></div>';
+}
 
-  $('#schoolSelect').addEventListener('change', (e) => {
-    selectedSchool = e.target.value;
-    sdPage = 0; sdQuery = ''; sdStatusFilter = 'all';
-    $('#sdSearch').value = '';
-    $('#sdStatus').value = 'all';
-    renderSchoolDetail();
+/* ---------- ОТЧЁТЫ ---------- */
+function renderReports() {
+  const { schools, events, schoolRows, eventRows } = calc();
+  let reg = 0, a = 0, site = 0, plan = 0, siteWithPlan = 0;
+  events.forEach((e) => schools.forEach((s) => { reg += cnt(e.id, s.id); a += att(e.id, s.id); }));
+  schools.forEach((s) => { site += siteOf(s); const p = sitePlanOf(s); if (p) { plan += p; siteWithPlan += siteOf(s); } });
+  const planPct = plan ? Math.round(siteWithPlan / plan * 100) : null;
+  const conv = reg ? Math.round(a / reg * 100) : null;
+  const avg = schools.length && events.length ? Math.round(schoolRows.reduce((x, r) => x + r.cov, 0) / schools.length) : null;
+  const cards = [
+    ['Школ', schools.length], ['Мероприятий', events.length],
+    ['Регистраций', reg], ['Участвовало, чел.', a],
+    ['На сайте Движения', site], ['Выполнение плана', planPct === null ? '—' : planPct + '%'],
+    ['Доходимость', conv === null ? '—' : conv + '%'], ['Средний охват', avg === null ? '—' : avg + '%']
+  ];
+  $('#repStats').innerHTML = cards.map(([k, v]) => '<div class="stat"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>').join('');
+
+  // rating grouped by territory
+  const sorted = schoolRows.slice().sort((x, y) => (y.cov - x.cov) || x.s.name.localeCompare(y.s.name, 'ru'));
+  const groups = new Map();
+  sorted.forEach((r) => { const k = terr(r.s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  const order = Array.from(groups.keys()).sort((x, y) => {
+    if (x === 'Город') return -1; if (y === 'Город') return 1;
+    if (x === 'Район') return -1; if (y === 'Район') return 1;
+    return x.localeCompare(y, 'ru');
   });
-  $('#sdSearch').addEventListener('input', (e) => { sdQuery = e.target.value; sdPage = 0; renderSchoolTable(); });
-  $('#sdStatus').addEventListener('change', (e) => { sdStatusFilter = e.target.value; sdPage = 0; renderSchoolTable(); });
-  $('#sdPrev').addEventListener('click', () => { sdPage--; renderSchoolTable(); });
-  $('#sdNext').addEventListener('click', () => { sdPage++; renderSchoolTable(); });
+  let html = '';
+  order.forEach((k) => {
+    const list = groups.get(k);
+    const cls = k === 'Город' ? 'group-city' : k === 'Район' ? 'group-district' : '';
+    html += '<tr class="territory-group ' + cls + '"><td colspan="10"><span class="group-badge">' + esc(k) + '</span><span class="group-count">' + list.length + ' ' + plural(list.length, 'школа', 'школы', 'школ') + '</span></td></tr>';
+    list.forEach((r, i) => {
+      html += '<tr data-open-school="' + r.s.id + '"><td><span class="rank' + (i < 3 ? ' r' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
+        '<td>' + esc(r.s.name) + '</td><td class="num">' + r.site + '</td><td class="num">' + r.plan + '</td>' +
+        '<td class="num">' + (r.planPct === null ? '—' : r.planPct + '%') + '</td>' +
+        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td>' +
+        '<td class="num">' + r.planApps + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td><td class="num">' + r.win + '</td></tr>';
+    });
+  });
+  $('#repSchools').innerHTML = html || '<tr><td colspan="10" class="empty">Данных пока нет</td></tr>';
+
+  // territories
+  const tm = new Map();
+  schoolRows.forEach((r) => {
+    const k = terr(r.s);
+    if (!tm.has(k)) tm.set(k, { schools: 0, site: 0, reg: 0, att: 0, covSum: 0 });
+    const t = tm.get(k); t.schools++; t.site += r.site; t.reg += r.reg; t.att += r.att; t.covSum += r.cov;
+  });
+  const tkeys = Array.from(tm.keys()).sort((x, y) => {
+    if (x === 'Город') return -1; if (y === 'Город') return 1;
+    if (x === 'Район') return -1; if (y === 'Район') return 1;
+    return x.localeCompare(y, 'ru');
+  });
+  $('#repTerritories').innerHTML = tkeys.length ? tkeys.map((k) => {
+    const t = tm.get(k), av = t.schools ? Math.round(t.covSum / t.schools) : 0;
+    return '<tr><td>' + esc(k) + '</td><td class="num">' + t.schools + '</td><td class="num">' + t.site + '</td><td class="num">' + t.reg + '</td><td class="num">' + t.att + '</td>' +
+      '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">Данных пока нет</td></tr>';
+
+  // levels
+  const lm = new Map();
+  eventRows.forEach((r) => {
+    const k = r.e.level || 'другое';
+    if (!lm.has(k)) lm.set(k, { count: 0, reg: 0, att: 0, covSum: 0 });
+    const t = lm.get(k); t.count++; t.reg += r.reg; t.att += r.att; t.covSum += r.cov;
+  });
+  const lorder = ['всероссийское', 'региональное', 'муниципальное', 'другое'];
+  const lkeys = Array.from(lm.keys()).sort((x, y) => (lorder.indexOf(x) === -1 ? 99 : lorder.indexOf(x)) - (lorder.indexOf(y) === -1 ? 99 : lorder.indexOf(y)));
+  $('#repLevels').innerHTML = lkeys.length ? lkeys.map((k) => {
+    const t = lm.get(k), av = t.count ? Math.round(t.covSum / t.count) : 0;
+    return '<tr><td><span class="badge ' + (LEVEL_CLASS[k] || 'lvl-other') + '">' + esc(k) + '</span></td><td class="num">' + t.count + '</td><td class="num">' + t.reg + '</td><td class="num">' + t.att + '</td>' +
+      '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + av + '%"></i></div><span>' + av + '%</span></div></td></tr>';
+  }).join('') : '<tr><td colspan="5" class="empty">Данных пока нет</td></tr>';
+
+  // events table paginated
+  repRows = eventRows.slice().sort((x, y) => String(y.e.start || '').localeCompare(String(x.e.start || '')));
+  renderRepEvents();
+}
+
+function renderRepEvents() {
+  const { schools } = calc();
+  const rows = repRows;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (ui.repPage >= pages) ui.repPage = pages - 1;
+  if (ui.repPage < 0) ui.repPage = 0;
+  const slice = rows.slice(ui.repPage * PAGE_SIZE, ui.repPage * PAGE_SIZE + PAGE_SIZE);
+  $('#repEvents').innerHTML = slice.length
+    ? slice.map((r) =>
+        '<tr data-open-event="' + r.e.id + '"><td>' + esc(r.e.name) + '</td>' +
+        '<td><span class="badge ' + (LEVEL_CLASS[r.e.level] || 'lvl-other') + '">' + esc(r.e.level || 'другое') + '</span></td>' +
+        '<td>' + esc(evRange(r.e)) + '</td><td class="num">' + r.part + ' из ' + schools.length + '</td>' +
+        '<td class="num">' + r.plan + '</td><td class="num">' + r.reg + '</td><td class="num">' + r.att + '</td>' +
+        '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:' + r.cov + '%"></i></div><span>' + r.cov + '%</span></div></td></tr>'
+      ).join('')
+    : '<tr><td colspan="8" class="empty">' + (rows.length ? 'Нет мероприятий' : 'Данных пока нет') + '</td></tr>';
+  $('#repInfo').textContent = rows.length ? 'Показано ' + (ui.repPage * PAGE_SIZE + 1) + '–' + Math.min(rows.length, (ui.repPage + 1) * PAGE_SIZE) + ' из ' + rows.length : '';
+  $('#repPrev').disabled = ui.repPage <= 0;
+  $('#repNext').disabled = ui.repPage >= pages - 1;
+}
+
+/* ---------- ОБЩЕЕ ---------- */
+function plural(n, one, few, many) {
+  const m = n % 100, k = n % 10;
+  if (m >= 11 && m <= 14) return many;
+  if (k === 1) return one;
+  if (k >= 2 && k <= 4) return few;
+  return many;
+}
+
+function renderAll() {
+  $('#cntSchools').textContent = activeSchools().length;
+  $('#cntEvents').textContent = activeEvents().length;
+  if (ui.tab === 'overview') renderOverview();
+  if (ui.tab === 'schools') renderSchools();
+  if (ui.tab === 'events') renderEvents();
+  if (ui.tab === 'reports') renderReports();
+}
+
+function switchTab(tab) {
+  ui.tab = tab;
+  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+  $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + tab));
+  const mainEl = $('main');
+  if (mainEl) mainEl.scrollTop = 0;
+  renderAll();
+}
+
+function openSchool(id) {
+  ui.schoolDetailId = id;
+  ui.tab = 'schools';
+  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === 'schools'));
+  $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-schools'));
+  renderSchools();
+  const mainEl = $('main'); if (mainEl) mainEl.scrollTop = 0;
+}
+
+function openEvent(id) {
+  ui.eventDetailId = id;
+  ui.tab = 'events';
+  $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === 'events'));
+  $$('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-events'));
+  renderEvents();
+  const mainEl = $('main'); if (mainEl) mainEl.scrollTop = 0;
+}
+
+function bind() {
+  $$('.tab').forEach((t) => t.addEventListener('click', () => {
+    if (t.dataset.tab === 'schools') ui.schoolDetailId = null;
+    if (t.dataset.tab === 'events') ui.eventDetailId = null;
+    switchTab(t.dataset.tab);
+  }));
+  document.addEventListener('click', (e) => {
+    const backS = e.target.closest('[data-back-school]');
+    if (backS) { ui.schoolDetailId = null; renderSchools(); return; }
+    const backE = e.target.closest('[data-back-event]');
+    if (backE) { ui.eventDetailId = null; renderEvents(); return; }
+    const s = e.target.closest('[data-open-school]');
+    if (s) { openSchool(s.getAttribute('data-open-school')); return; }
+    const ev = e.target.closest('[data-open-event]');
+    if (ev) { openEvent(ev.getAttribute('data-open-event')); }
+  });
+  $('#schoolSearch').addEventListener('input', (e) => { ui.schoolQuery = e.target.value; renderSchools(); });
+  $('#schoolTerritory').addEventListener('change', (e) => { ui.schoolTerritory = e.target.value; renderSchools(); });
+  $('#eventSearch').addEventListener('input', (e) => { ui.eventQuery = e.target.value; ui.eventPage = 0; renderEvents(); });
+  $('#eventLevel').addEventListener('change', (e) => { ui.eventLevel = e.target.value; ui.eventPage = 0; renderEvents(); });
+  $('#eventType').addEventListener('change', (e) => { ui.eventType = e.target.value; ui.eventPage = 0; renderEvents(); });
+  $('#evPrev').addEventListener('click', () => { ui.eventPage--; renderEvents(); });
+  $('#evNext').addEventListener('click', () => { ui.eventPage++; renderEvents(); });
+  $('#repPrev').addEventListener('click', () => { ui.repPage--; renderRepEvents(); });
+  $('#repNext').addEventListener('click', () => { ui.repPage++; renderRepEvents(); });
 }
 
 function load() {
   const c = window.APP_CONFIG || {};
   if (!c.SUPABASE_URL || !c.SUPABASE_ANON_KEY || !window.supabase) {
     $('#syncBadge').textContent = 'Облако не настроено';
-    data = { schools: [], events: [], parts: {} };
-    render();
+    renderAll();
     return;
   }
   const client = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY);
@@ -386,11 +863,13 @@ function load() {
     try {
       const { data: row, error } = await client.from('app_state').select('data, updated_at').eq('id', 1).maybeSingle();
       if (error) throw error;
-      data = (row && row.data) ? row.data : { schools: [], events: [], parts: {} };
-      data.schools = Array.isArray(data.schools) ? data.schools : [];
-      data.events = Array.isArray(data.events) ? data.events : [];
-      data.parts = (data.parts && typeof data.parts === 'object') ? data.parts : {};
-      render();
+      const d = (row && row.data) ? row.data : {};
+      data = {
+        schools: Array.isArray(d.schools) ? d.schools : [],
+        events: Array.isArray(d.events) ? d.events : [],
+        parts: (d.parts && typeof d.parts === 'object') ? d.parts : {}
+      };
+      renderAll();
       $('#syncBadge').textContent = row && row.updated_at
         ? 'Обновлено ' + new Date(row.updated_at).toLocaleString('ru-RU')
         : 'Нет данных';
@@ -402,7 +881,7 @@ function load() {
   setInterval(fetchData, 60000);
 }
 
-bindControls();
+bind();
 load();
 </script>
 </body>
