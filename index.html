@@ -7818,12 +7818,12 @@ function cloudInit() {
   cloud.client.auth.getSession().then(({ data }) => {
     cloud.user = (data && data.session) ? data.session.user : null;
     updateCloudUI();
-    if (cloud.user) cloudPull({ silent: true });
+    if (cloud.user) cloudAfterLogin();
   }).catch(() => {});
   cloud.client.auth.onAuthStateChange((_event, session) => {
     cloud.user = session ? session.user : null;
     updateCloudUI();
-    if (cloud.user) cloudPull({ silent: true });
+    if (cloud.user) cloudAfterLogin();
   });
 }
 
@@ -7845,40 +7845,48 @@ function updateCloudUI() {
   }
 }
 
-async function cloudPull(opts) {
-  if (!cloud.ready || !cloud.client) return;
+async function cloudFetchRemote() {
+  if (!cloud.ready || !cloud.client) return null;
   try {
     const { data, error } = await cloud.client
       .from('app_state')
       .select('data, updated_at')
       .eq('id', 1)
       .maybeSingle();
-    if (error || !data || !data.data) return;
+    if (error || !data || !data.data) return null;
     const remote = data.data;
-    if (!remote || typeof remote !== 'object' || !Array.isArray(remote.schools)) return;
-    const hasRemote = (remote.schools.length || (remote.events && remote.events.length));
-    if (!hasRemote) return;
-    if (opts && opts.force) {
-      applyRemoteState(remote);
-      return;
-    }
-    const localHas = state.schools.length || state.events.length;
+    if (!remote || typeof remote !== 'object' || !Array.isArray(remote.schools)) return null;
+    return { state: remote, updatedAt: data.updated_at ? Date.parse(data.updated_at) : 0 };
+  } catch (e) { return null; }
+}
+
+function remoteHasData(remote) {
+  return !!(remote && ((remote.schools && remote.schools.length) || (remote.events && remote.events.length)));
+}
+
+async function cloudAfterLogin() {
+  if (!cloud.ready || !cloud.client || !cloud.user) return;
+  const remote = await cloudFetchRemote();
+  const localHas = state.schools.length || state.events.length;
+  if (remote && remoteHasData(remote.state)) {
     if (!localHas) {
-      applyRemoteState(remote);
-      if (!opts || !opts.silent) toast('Данные загружены из облака');
+      applyRemoteState(remote.state);
+      toast('Данные загружены из облака');
       return;
     }
-    const remoteAt = data.updated_at ? Date.parse(data.updated_at) : 0;
-    if (remoteAt && remoteAt > cloud.lastSynced + 2000 && !(opts && opts.silent)) {
+    if (remote.updatedAt > cloud.lastSynced + 2000) {
       const ok = await askConfirm(
         'Загрузить данные из облака?',
         'В облаке есть более свежие данные. Текущие данные на этом устройстве будут заменены.',
         'Загрузить',
         true
       );
-      if (ok) applyRemoteState(remote);
+      if (ok) { applyRemoteState(remote.state); return; }
     }
-  } catch (e) { /* ignore */ }
+    if (cloud.user) scheduleCloudSave();
+    return;
+  }
+  if (localHas) await cloudSave();
 }
 
 function applyRemoteState(remote) {
@@ -7901,6 +7909,20 @@ function scheduleCloudSave() {
 
 async function cloudSave() {
   if (!cloud.ready || !cloud.client || !cloud.user || cloud.saving) return;
+  const localHas = state.schools.length || state.events.length;
+  if (!localHas) {
+    const remote = await cloudFetchRemote();
+    if (remote && remoteHasData(remote.state)) {
+      const ok = await askConfirm(
+        'Загрузить данные из облака?',
+        'На этом устройстве данных нет, а в облаке они есть. Загрузить их сюда?',
+        'Загрузить',
+        false
+      );
+      if (ok) applyRemoteState(remote.state);
+      return;
+    }
+  }
   cloud.saving = true;
   try {
     const { error } = await cloud.client
@@ -7932,8 +7954,8 @@ async function cloudAction() {
       toast('Не удалось войти: ' + (error.message || 'проверьте email и пароль'));
       return;
     }
-    toast('Вход выполнен — данные синхронизируются');
-    await cloudSave();
+    toast('Вход выполнен');
+    await cloudAfterLogin();
     return;
   }
   const action = window.confirm('Нажмите ОК — выгрузить текущие данные в облако.\nОтмена — выйти из облака.');
