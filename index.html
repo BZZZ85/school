@@ -8016,13 +8016,8 @@ async function cloudRefresh(manual = false) {
         displayCloud('Синхронизация приостановлена');
       }
     } else {
-      // Версии разошлись, а на устройстве есть данные: привязываемся к актуальной
-      // версии облака и отправляем локальную копию — дальше изменения уходят сами.
-      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
-      cloud.remote = null;
-      cloud.paused = false;
-      storeLocal();
-      displayCloud('Есть локальные изменения');
+      cloud.remote = remote;
+      displayCloud('Разные версии. Скачайте копии для сверки или отправьте свою копию в облако');
     }
   } catch (e) {
     if (generation === cloud.generation) displayCloud('Ошибка чтения облака. Локальная копия сохранена при наличии места');
@@ -8035,49 +8030,33 @@ async function cloudRefresh(manual = false) {
 }
 function scheduleCloudSave() {
   clearTimeout(cloud.timer);
-  if (!cloud.user || cloud.busy || cloud.paused) return;
-  if (boundToAccount()) {
-    if (!cloudLocal.dirty) return;
-  } else if (emptyDocument(state)) {
-    return;
-  }
+  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
   cloud.timer = setTimeout(cloudSave, 1200);
 }
 async function cloudSave() {
-  if (!cloud.user || cloud.busy || cloud.paused) return;
-  if (boundToAccount() && !cloudLocal.dirty) return;
-  if (!boundToAccount() && emptyDocument(state)) return;
+  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
   const generation = cloud.generation;
   const sent = JSON.stringify(state);
   cloud.busy = true;
   try {
     displayCloud('Сохраняем в облако…');
-    if (!boundToAccount()) {
-      const raw = await cloudRpc('school_read_state');
-      if (generation !== cloud.generation) return;
-      cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true };
-    }
-    cloud.paused = false;
     let result = await cloudRpc('school_save_state', {
       expected_revision: cloudLocal.revision,
       next_data: SchoolModel.validate(JSON.parse(sent))
     });
     if (generation !== cloud.generation) return;
     if (result.outcome === 'conflict') {
-      // Облако успели изменить раньше — берём актуальную версию и повторяем со своей копией.
-      const raw = await cloudRpc('school_read_state');
-      if (generation !== cloud.generation) return;
-      cloudLocal.revision = raw.revision;
-      result = await cloudRpc('school_save_state', {
-        expected_revision: raw.revision,
-        next_data: SchoolModel.validate(JSON.parse(sent))
-      });
-      if (generation !== cloud.generation) return;
+      cloud.paused = true;
+      const raw = await cloudRpc('school_read_state').catch(() => null);
+      if (generation === cloud.generation) {
+        cloud.remote = raw ? { revision: raw.revision, data: SchoolModel.validate(raw.data) } : null;
+        displayCloud('Конфликт версий. Нажмите «Проверить и синхронизировать»');
+      }
+      return;
     }
     if (result.outcome !== 'saved') throw new Error('Протокол');
     cloudLocal.revision = result.revision;
     cloudLocal.dirty = sent !== JSON.stringify(state);
-    cloud.remote = null;
     storeLocal();
     displayCloud(cloudLocal.dirty ? 'Есть локальные изменения' : 'Синхронизировано');
   } catch (e) {
