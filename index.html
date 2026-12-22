@@ -2821,7 +2821,9 @@ function persist() {
   if (cloudLocal) cloudLocal.dirty = true;
   storeLocal();
   maybeSnapshot();
-  scheduleCloudSave();
+  // Автоматическая запись в облако отключена: изменения уходят только по кнопке
+  // «Отправить мою копию в облако».
+  if (cloud.user && boundToAccount()) displayCloud('Есть изменения — отправьте в облако');
 }
 
 let pulseTimer = null;
@@ -7917,7 +7919,7 @@ function displayCloud(message) {
   $('#cloudUseRemote').classList.toggle('hidden', !cloud.remote);
   $('#cloudCopyRemote').classList.toggle('hidden', !cloud.remote);
   const pushBtn = $('#cloudPushLocal');
-  if (pushBtn) pushBtn.classList.toggle('hidden', !cloud.remote);
+  if (pushBtn) pushBtn.classList.toggle('hidden', !cloud.user);
 }
 function cloudScope() {
   return JSON.stringify([window.APP_CONFIG.SUPABASE_URL, cloud.user.id]);
@@ -7998,7 +8000,7 @@ async function cloudRefresh(manual = false) {
       cloud.paused = false;
       cloudLocal.dirty = true;
       storeLocal();
-      displayCloud('Есть локальные изменения');
+      displayCloud('Есть изменения — отправьте в облако');
     } else if (!localChanged && ((bound && !cloudLocal.dirty) || (!cloudLocal && emptyDocument(state)))) {
       applyCloudDocument(remote);
     } else if (manual && !bound && remote.revision === '0' && emptyDocument(remote.data)) {
@@ -8010,7 +8012,7 @@ async function cloudRefresh(manual = false) {
         cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
         cloud.paused = false;
         storeLocal();
-        displayCloud('Есть локальные изменения');
+        displayCloud('Есть изменения — отправьте в облако');
       } else {
         cloud.remote = remote;
         displayCloud('Синхронизация приостановлена');
@@ -8029,9 +8031,8 @@ async function cloudRefresh(manual = false) {
   }
 }
 function scheduleCloudSave() {
+  // Автосохранение в облако отключено — запись только вручную.
   clearTimeout(cloud.timer);
-  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
-  cloud.timer = setTimeout(cloudSave, 1200);
 }
 async function cloudSave() {
   if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
@@ -8050,7 +8051,7 @@ async function cloudSave() {
       const raw = await cloudRpc('school_read_state').catch(() => null);
       if (generation === cloud.generation) {
         cloud.remote = raw ? { revision: raw.revision, data: SchoolModel.validate(raw.data) } : null;
-        displayCloud('Конфликт версий. Нажмите «Проверить и синхронизировать»');
+        displayCloud('Конфликт версий. Нажмите «Отправить мою копию в облако»');
       }
       return;
     }
@@ -8058,7 +8059,7 @@ async function cloudSave() {
     cloudLocal.revision = result.revision;
     cloudLocal.dirty = sent !== JSON.stringify(state);
     storeLocal();
-    displayCloud(cloudLocal.dirty ? 'Есть локальные изменения' : 'Синхронизировано');
+    displayCloud(cloudLocal.dirty ? 'Есть изменения — отправьте в облако' : 'Синхронизировано');
   } catch (e) {
     if (generation === cloud.generation) {
       cloud.paused = true;
@@ -8117,19 +8118,30 @@ async function chooseCloudCopy() {
   }
 }
 async function chooseLocalUpload() {
-  const remote = cloud.remote, generation = cloud.generation;
-  if (!remote || cloud.busy || !cloud.user) return;
+  if (cloud.busy || !cloud.user) return;
   $('#cloudManage').close();
   const ok = await askConfirm('Отправить локальную копию в облако?',
     'Данные в облаке будут заменены текущей копией с этого устройства. Если облачная копия нужна, сначала скачайте её кнопкой «Скачать облачную копию».',
     'Отправить', true);
-  if (!ok || generation !== cloud.generation || cloud.remote !== remote) return;
-  cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
+  if (!ok) return;
+  const generation = cloud.generation;
+  cloud.busy = true;
+  let raw;
+  try {
+    raw = await cloudRpc('school_read_state');
+  } catch (e) {
+    toast('Не удалось прочитать облако');
+    raw = null;
+  } finally {
+    cloud.busy = false;
+  }
+  if (!raw || generation !== cloud.generation) return;
+  cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true };
   cloud.remote = null;
   cloud.paused = false;
   storeLocal();
-  displayCloud('Есть локальные изменения');
   await cloudSave();
+  if (cloudLocal && !cloudLocal.dirty) toast('Данные отправлены в облако');
 }
 function bindCloud() {
   $('#btnCloud').addEventListener('click', cloudAction);
