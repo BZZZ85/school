@@ -2649,6 +2649,7 @@ html[data-theme="light"] .stat .k{color:#3d4a63}
       <button class="btn btn-primary" id="cloudCheck" type="button">Проверить и синхронизировать</button>
       <button class="btn hidden" id="cloudCopyRemote" type="button">Скачать облачную копию</button>
       <button class="btn hidden" id="cloudUseRemote" type="button">Загрузить облачную копию</button>
+      <button class="btn btn-danger-solid hidden" id="cloudPushLocal" type="button">Отправить мою копию в облако</button>
       <button class="btn" id="cloudSignOut" type="button">Выйти из облака</button>
       <button class="btn" id="cloudClose" type="button">Закрыть</button>
     </div>
@@ -7915,6 +7916,8 @@ function displayCloud(message) {
   $('#cloudStatus').textContent = message;
   $('#cloudUseRemote').classList.toggle('hidden', !cloud.remote);
   $('#cloudCopyRemote').classList.toggle('hidden', !cloud.remote);
+  const pushBtn = $('#cloudPushLocal');
+  if (pushBtn) pushBtn.classList.toggle('hidden', !cloud.remote);
 }
 function cloudScope() {
   return JSON.stringify([window.APP_CONFIG.SUPABASE_URL, cloud.user.id]);
@@ -8014,7 +8017,7 @@ async function cloudRefresh(manual = false) {
       }
     } else {
       cloud.remote = remote;
-      displayCloud('Разные версии. Скачайте копии для сверки');
+      displayCloud('Разные версии. Скачайте копии для сверки или отправьте свою копию в облако');
     }
   } catch (e) {
     if (generation === cloud.generation) displayCloud('Ошибка чтения облака. Локальная копия сохранена при наличии места');
@@ -8109,6 +8112,21 @@ async function chooseCloudCopy() {
     applyCloudDocument(remote);
   }
 }
+async function chooseLocalUpload() {
+  const remote = cloud.remote, generation = cloud.generation;
+  if (!remote || cloud.busy || !cloud.user) return;
+  $('#cloudManage').close();
+  const ok = await askConfirm('Отправить локальную копию в облако?',
+    'Данные в облаке будут заменены текущей копией с этого устройства. Если облачная копия нужна, сначала скачайте её кнопкой «Скачать облачную копию».',
+    'Отправить', true);
+  if (!ok || generation !== cloud.generation || cloud.remote !== remote) return;
+  cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
+  cloud.remote = null;
+  cloud.paused = false;
+  storeLocal();
+  displayCloud('Есть локальные изменения');
+  await cloudSave();
+}
 function bindCloud() {
   $('#btnCloud').addEventListener('click', cloudAction);
   $('#btnCloudCancel').addEventListener('click', () => $('#cloudDialog').close());
@@ -8123,6 +8141,7 @@ function bindCloud() {
       new Blob([JSON.stringify({app:'dvizhenie-pervye',version:1,...cloud.remote.data}, null, 2)], {type:'application/json'}));
   });
   $('#cloudUseRemote').addEventListener('click', chooseCloudCopy);
+  $('#cloudPushLocal').addEventListener('click', chooseLocalUpload);
   $('#cloudClose').addEventListener('click', () => $('#cloudManage').close());
   $('#cloudSignOut').addEventListener('click', async () => {
     try {
