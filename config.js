@@ -1,6 +1,4 @@
-// Только адрес проекта и публичный ключ Supabase. Пустые строки включают локальный режим.
-// Сначала примените миграцию и назначьте администратора по README.md.
 window.APP_CONFIG = Object.freeze({
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_URL: 'https://vmivqzuiqxcwhvbjhjvc.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Cn8Y5gPgKXywVxCErsEd8Q_KIndKBUX'
 });
