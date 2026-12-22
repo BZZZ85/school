@@ -939,7 +939,12 @@ function load() {
     } finally { loading = false; }
   };
   fetchData();
-  setInterval(fetchData, 60000);
+  setInterval(fetchData, 15000);
+  try {
+    const ch = client.channel('school-sync', { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'state-changed' }, () => fetchData());
+    ch.subscribe();
+  } catch (e) { /* останется опрос */ }
 }
 
 bind();

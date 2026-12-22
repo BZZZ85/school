@@ -7899,7 +7899,8 @@ function bindShortcuts() {
 
 const cloud = {
   client: null, user: null, timer: null, busy: false, ready: false, paused: true,
-  generation: 0, remote: null, message: 'Облако', conflictChecked: false
+  generation: 0, remote: null, message: 'Облако', conflictChecked: false,
+  pendingRemote: null, channel: null
 };
 const legacyPasswordKey = 'dvizhenie-cloud-remember';
 function clearSavedPassword() {
@@ -7941,10 +7942,27 @@ function cloudInit() {
     });
     cloud.ready = true;
     displayCloud('Войти в облако');
-    // Периодически подтягиваем изменения других пользователей.
-    setInterval(() => { if (cloud.user && !cloud.busy && !isEditingField()) cloudRefresh(); }, 15000);
+    cloudSetupRealtime();
+    // Мгновенные обновления приходят по Realtime; опрос — только как резерв.
+    setInterval(() => {
+      if (!document.hidden && cloud.user && !cloud.busy) cloudPollRevision();
+    }, 5000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && cloud.user && !cloud.busy && !isEditingField()) cloudRefresh();
+      if (!document.hidden && cloud.user && !cloud.busy) cloudRefresh();
+    });
+    window.addEventListener('focus', () => {
+      if (cloud.user && !cloud.busy) cloudRefresh();
+    });
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (cloud.pendingRemote && !isEditingField() && !(cloudLocal && cloudLocal.dirty)) {
+          const remote = cloud.pendingRemote;
+          cloud.pendingRemote = null;
+          applyCloudDocument(remote);
+        } else if (!isEditingField()) {
+          cloud.pendingRemote = null;
+        }
+      }, 500);
     });
     // Supabase auth subscribers run under its lock. Defer RPCs until after the callback.
     cloud.client.auth.onAuthStateChange((_event, session) => {
@@ -7972,14 +7990,61 @@ async function cloudRpc(name, args) {
       !/^(0|[1-9]\d*)$/.test(data.revision)) throw new Error('Протокол');
   return data;
 }
+function cloudSetupRealtime() {
+  if (!cloud.client || cloud.channel) return;
+  try {
+    cloud.channel = cloud.client.channel('school-sync', {
+      config: { broadcast: { self: false } }
+    });
+    cloud.channel.on('broadcast', { event: 'state-changed' }, () => {
+      if (cloud.user && !cloud.busy) cloudRefresh();
+    });
+    cloud.channel.subscribe();
+  } catch (e) { /* Realtime недоступен — останется опрос */ }
+}
+function cloudBroadcastChange() {
+  try {
+    if (cloud.channel) {
+      cloud.channel.send({ type: 'broadcast', event: 'state-changed', payload: { rev: cloudLocal ? cloudLocal.revision : '' } });
+    }
+  } catch (e) { /* ignore */ }
+}
+async function cloudPollRevision() {
+  if (!cloud.user || cloud.busy || !cloudLocal) return;
+  try {
+    const { data, error } = await cloud.client.rpc('school_state_revision');
+    if (error) throw error;
+    const rev = typeof data === 'string' ? data : (data && data.revision ? String(data.revision) : '');
+    if (rev && rev !== cloudLocal.revision) cloudRefresh();
+  } catch (e) {
+    // Функция ещё не создана в базе — обновляемся полным чтением реже.
+    const now = Date.now();
+    if (!cloudPollRevision.last || now - cloudPollRevision.last > 20000) {
+      cloudPollRevision.last = now;
+      cloudRefresh();
+    }
+  }
+}
+function applyOrDefer(remote) {
+  if (isEditingField()) {
+    cloud.pendingRemote = remote;
+    return;
+  }
+  applyCloudDocument(remote);
+}
 function applyCloudDocument(remote) {
   state = remote.data;
   cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false, base: JSON.stringify(remote.data) };
   cloud.remote = null;
   cloud.paused = false;
   cloud.conflictChecked = false;
-  ui.schoolDetailId = ui.eventDetailId = ui.partEventId = null;
-  ui.partSelected.clear();
+  cloud.pendingRemote = null;
+  if (ui.schoolDetailId && !state.schools.some((s) => s.id === ui.schoolDetailId)) ui.schoolDetailId = null;
+  if (ui.eventDetailId && !state.events.some((e) => e.id === ui.eventDetailId)) ui.eventDetailId = null;
+  if (ui.partEventId && !state.events.some((e) => e.id === ui.partEventId)) {
+    ui.partEventId = null;
+    ui.partSelected.clear();
+  }
   storeLocal();
   safeRenderAll();
   displayCloud('Синхронизировано');
@@ -8075,8 +8140,12 @@ function safeRenderAll() {
 }
 function isEditingField() {
   const el = document.activeElement;
-  const tag = el && el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(el && el.isContentEditable);
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+  // Поля, которые перерисовываются вместе с таблицами/списками.
+  return !!el.closest('#schoolList, #schoolDetail, #partTableWrap, #eventDetail, #eventsListWrap, #taskList');
 }
 
 async function cloudRefresh(manual = false) {
@@ -8101,11 +8170,11 @@ async function cloudRefresh(manual = false) {
       return;
     }
     if (emptyDocument(state)) {
-      applyCloudDocument(remote);
+      applyOrDefer(remote);
       return;
     }
     if (bound && !cloudLocal.dirty) {
-      applyCloudDocument(remote);
+      applyOrDefer(remote);
       return;
     }
     if (bound) {
@@ -8116,6 +8185,7 @@ async function cloudRefresh(manual = false) {
       state = SchoolModel.validate(merged);
       cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true, base: JSON.stringify(remote.data) };
       cloud.paused = false;
+      cloud.pendingRemote = null;
       storeLocal();
       safeRenderAll();
       displayCloud('Есть изменения — сохраняем…');
@@ -8159,7 +8229,7 @@ function scheduleCloudSave() {
     if (cloud.busy) { scheduleCloudSave(); return; }
     if (boundToAccount() && cloudLocal.dirty) cloudSave();
   };
-  cloud.timer = setTimeout(run, 1200);
+  cloud.timer = setTimeout(run, 600);
 }
 async function cloudSave() {
   if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
@@ -8182,8 +8252,10 @@ async function cloudSave() {
         cloudLocal.base = JSON.stringify(SchoolModel.validate(JSON.parse(sent)));
         cloudLocal.dirty = sent !== JSON.stringify(state);
         cloud.paused = false;
+        cloud.pendingRemote = null;
         storeLocal();
         displayCloud(cloudLocal.dirty ? 'Сохраняем в облако…' : 'Синхронизировано');
+        cloudBroadcastChange();
         if (cloudLocal.dirty) scheduleCloudSave();
         return;
       }
@@ -8197,6 +8269,7 @@ async function cloudSave() {
         state = SchoolModel.validate(merged);
         cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true, base: JSON.stringify(remoteData) };
         cloud.paused = false;
+        cloud.pendingRemote = null;
         storeLocal();
         safeRenderAll();
         displayCloud('Объединяем изменения и сохраняем…');
