@@ -2750,6 +2750,9 @@ function loadState() {
     const meta = d.cloudSync;
     if (meta && typeof meta.scope === 'string' && typeof meta.revision === 'string' &&
         /^(0|[1-9]\d*)$/.test(meta.revision) && typeof meta.dirty === 'boolean') cloudLocal = meta;
+    if (cloudLocal && typeof cloudLocal.base !== 'string') {
+      try { cloudLocal.base = JSON.stringify(defaultState()); } catch (e) { cloudLocal.base = ''; }
+    }
     return normalized;
   } catch (e) {
     unreadableLocal = knownLocal !== null;
@@ -2821,9 +2824,7 @@ function persist() {
   if (cloudLocal) cloudLocal.dirty = true;
   storeLocal();
   maybeSnapshot();
-  // Автоматическая запись в облако отключена: изменения уходят только по кнопке
-  // «Отправить мою копию в облако».
-  if (cloud.user && boundToAccount()) displayCloud('Есть изменения — отправьте в облако');
+  scheduleCloudSave();
 }
 
 let pulseTimer = null;
@@ -7898,7 +7899,7 @@ function bindShortcuts() {
 
 const cloud = {
   client: null, user: null, timer: null, busy: false, ready: false, paused: true,
-  generation: 0, remote: null, message: 'Облако'
+  generation: 0, remote: null, message: 'Облако', conflictChecked: false
 };
 const legacyPasswordKey = 'dvizhenie-cloud-remember';
 function clearSavedPassword() {
@@ -7919,7 +7920,7 @@ function displayCloud(message) {
   $('#cloudUseRemote').classList.toggle('hidden', !cloud.remote);
   $('#cloudCopyRemote').classList.toggle('hidden', !cloud.remote);
   const pushBtn = $('#cloudPushLocal');
-  if (pushBtn) pushBtn.classList.toggle('hidden', !cloud.user);
+  if (pushBtn) pushBtn.classList.toggle('hidden', !cloud.remote);
 }
 function cloudScope() {
   return JSON.stringify([window.APP_CONFIG.SUPABASE_URL, cloud.user.id]);
@@ -7940,6 +7941,11 @@ function cloudInit() {
     });
     cloud.ready = true;
     displayCloud('Войти в облако');
+    // Периодически подтягиваем изменения других пользователей.
+    setInterval(() => { if (cloud.user && !cloud.busy && !isEditingField()) cloudRefresh(); }, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && cloud.user && !cloud.busy && !isEditingField()) cloudRefresh();
+    });
     // Supabase auth subscribers run under its lock. Defer RPCs until after the callback.
     cloud.client.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null;
@@ -7950,6 +7956,7 @@ function cloudInit() {
       cloud.paused = true;
       cloud.remote = null;
       cloud.busy = false;
+      cloud.conflictChecked = false;
       displayCloud(user ? 'Проверяем облако…' : 'Войти в облако');
       if (user) {
         const generation = cloud.generation;
@@ -7967,108 +7974,248 @@ async function cloudRpc(name, args) {
 }
 function applyCloudDocument(remote) {
   state = remote.data;
-  cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false };
+  cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false, base: JSON.stringify(remote.data) };
   cloud.remote = null;
   cloud.paused = false;
+  cloud.conflictChecked = false;
   ui.schoolDetailId = ui.eventDetailId = ui.partEventId = null;
   ui.partSelected.clear();
   storeLocal();
-  renderAll();
+  safeRenderAll();
   displayCloud('Синхронизировано');
 }
+
+/* ---------- СЛИЯНИЕ ИЗМЕНЕНИЙ НЕСКОЛЬКИХ ПОЛЬЗОВАТЕЛЕЙ ---------- */
+function sameVal(a, b) { return SchoolModel.equal(a, b); }
+function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+function mergeRecord(b, l, r) {
+  if (l === undefined && r === undefined) return undefined;
+  if (l === undefined) {
+    if (b !== undefined && r !== undefined && sameVal(b, r)) return undefined;
+    return r;
+  }
+  if (r === undefined) {
+    if (b !== undefined && sameVal(b, l)) return undefined;
+    return l;
+  }
+  const lc = b === undefined || !sameVal(b, l);
+  const rc = b === undefined || !sameVal(b, r);
+  if (!lc) return r;
+  if (!rc) return l;
+  if (isObj(l) && isObj(r)) {
+    const out = {};
+    const keys = new Set(Object.keys(l).concat(Object.keys(r)));
+    keys.forEach((k) => {
+      const v = mergeRecord(isObj(b) ? b[k] : undefined, l[k], r[k]);
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  return l;
+}
+function mergeList(baseArr, localArr, remoteArr) {
+  const bm = new Map(), lm = new Map(), rm = new Map();
+  (baseArr || []).forEach((x) => { if (x && x.id) bm.set(x.id, x); });
+  (localArr || []).forEach((x) => { if (x && x.id) lm.set(x.id, x); });
+  (remoteArr || []).forEach((x) => { if (x && x.id) rm.set(x.id, x); });
+  const out = [];
+  const seen = new Set();
+  (remoteArr || []).forEach((x) => {
+    if (!x || !x.id || seen.has(x.id)) return;
+    seen.add(x.id);
+    const v = mergeRecord(bm.get(x.id), lm.get(x.id), rm.get(x.id));
+    if (v !== undefined) out.push(v);
+  });
+  (localArr || []).forEach((x) => {
+    if (!x || !x.id || seen.has(x.id)) return;
+    seen.add(x.id);
+    const v = mergeRecord(bm.get(x.id), lm.get(x.id), rm.get(x.id));
+    if (v !== undefined) out.push(v);
+  });
+  return out;
+}
+function flattenParts(parts) {
+  const map = new Map();
+  if (!isObj(parts)) return map;
+  Object.keys(parts).forEach((evId) => {
+    const rec = parts[evId];
+    if (!isObj(rec)) return;
+    Object.keys(rec).forEach((schId) => {
+      map.set(evId + '\u0000' + schId, rec[schId]);
+    });
+  });
+  return map;
+}
+function mergeParts(baseParts, localParts, remoteParts) {
+  const bm = flattenParts(baseParts), lm = flattenParts(localParts), rm = flattenParts(remoteParts);
+  const out = {};
+  const keys = new Set(Array.from(rm.keys()).concat(Array.from(lm.keys())));
+  keys.forEach((key) => {
+    const v = mergeRecord(bm.get(key), lm.get(key), rm.get(key));
+    if (v === undefined) return;
+    const parts = key.split('\u0000');
+    if (!out[parts[0]]) out[parts[0]] = {};
+    out[parts[0]][parts[1]] = v;
+  });
+  return out;
+}
+function mergeDocs(base, local, remote) {
+  const b = base || { schools: [], events: [], parts: {}, tasks: [] };
+  return {
+    schools: mergeList(b.schools, local.schools, remote.schools),
+    events: mergeList(b.events, local.events, remote.events),
+    parts: mergeParts(b.parts, local.parts, remote.parts),
+    tasks: mergeList(b.tasks || [], local.tasks || [], remote.tasks || [])
+  };
+}
+function emptyDoc() { return { schools: [], events: [], parts: {}, tasks: [] }; }
+function safeRenderAll() {
+  if (isEditingField()) return;
+  renderAll();
+}
+function isEditingField() {
+  const el = document.activeElement;
+  const tag = el && el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(el && el.isContentEditable);
+}
+
 async function cloudRefresh(manual = false) {
   if (!cloud.user || cloud.busy) return;
+  if (!manual && !boundToAccount() && !emptyDocument(state) && cloud.remote) return;
+  if (!manual && !boundToAccount() && !emptyDocument(state) && !cloud.remote && cloud.conflictChecked) return;
   const generation = cloud.generation;
-  const localAtStart = JSON.stringify(state);
   cloud.busy = true;
-  cloud.paused = true;
   cloud.remote = null;
-  displayCloud('Проверяем облако…');
+  if (manual) displayCloud('Проверяем облако…');
   try {
     const raw = await cloudRpc('school_read_state');
     if (generation !== cloud.generation) return;
     const remote = { revision: raw.revision, data: SchoolModel.validate(raw.data) };
     const same = SchoolModel.equal(state, remote.data);
     const bound = boundToAccount();
-    const localChanged = localAtStart !== JSON.stringify(state);
     if (same) {
-      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false };
+      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: false, base: JSON.stringify(remote.data) };
       cloud.paused = false;
       storeLocal();
-      displayCloud('Синхронизировано');
-    } else if (bound && cloudLocal.revision === remote.revision) {
-      cloud.paused = false;
-      cloudLocal.dirty = true;
-      storeLocal();
-      displayCloud('Есть изменения — отправьте в облако');
-    } else if (!localChanged && ((bound && !cloudLocal.dirty) || (!cloudLocal && emptyDocument(state)))) {
-      applyCloudDocument(remote);
-    } else if (manual && !bound && remote.revision === '0' && emptyDocument(remote.data)) {
-      $('#cloudManage').close();
-      const upload = await askConfirm('Заполнить пустое облако?',
-        'Текущая локальная копия станет общей. Проверьте, что выбран нужный проект.', 'Отправить', false);
-      if (generation !== cloud.generation) return;
-      if (upload && !localChanged && localAtStart === JSON.stringify(state)) {
-        cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true };
-        cloud.paused = false;
-        storeLocal();
-        displayCloud('Есть изменения — отправьте в облако');
-      } else {
-        cloud.remote = remote;
-        displayCloud('Синхронизация приостановлена');
-      }
-    } else {
-      cloud.remote = remote;
-      displayCloud('Разные версии. Скачайте копии для сверки или отправьте свою копию в облако');
+      if (manual || cloud.message !== 'Синхронизировано') displayCloud('Синхронизировано');
+      return;
     }
+    if (emptyDocument(state)) {
+      applyCloudDocument(remote);
+      return;
+    }
+    if (bound && !cloudLocal.dirty) {
+      applyCloudDocument(remote);
+      return;
+    }
+    if (bound) {
+      // Есть локальные изменения: объединяем с облаком, чтобы не потерять
+      // правки других пользователей, и сохраняем.
+      const base = cloudLocal.base ? JSON.parse(cloudLocal.base) : emptyDoc();
+      const merged = mergeDocs(base, state, remote.data);
+      state = SchoolModel.validate(merged);
+      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true, base: JSON.stringify(remote.data) };
+      cloud.paused = false;
+      storeLocal();
+      safeRenderAll();
+      displayCloud('Есть изменения — сохраняем…');
+      cloud.busy = false;
+      await cloudSave();
+      return;
+    }
+    if (remote.revision === '0' && emptyDocument(remote.data)) {
+      // Облако пустое — безопасно загрузить туда локальную копию.
+      cloudLocal = { scope: cloudScope(), revision: remote.revision, dirty: true, base: JSON.stringify(remote.data) };
+      cloud.paused = false;
+      storeLocal();
+      displayCloud('Есть изменения — сохраняем…');
+      cloud.busy = false;
+      await cloudSave();
+      return;
+    }
+    // Устройство ещё не привязано к облаку, а в облаке уже есть данные:
+    // не перезаписываем автоматически — нужно выбрать копию вручную.
+    cloud.paused = false;
+    cloud.remote = remote;
+    cloud.conflictChecked = true;
+    displayCloud('Разные версии. Скачайте копии для сверки или отправьте свою копию в облако');
+    return;
   } catch (e) {
-    if (generation === cloud.generation) displayCloud('Ошибка чтения облака. Локальная копия сохранена при наличии места');
+    if (generation === cloud.generation) {
+      cloud.paused = false;
+      displayCloud('Ошибка чтения облака. Локальная копия сохранена');
+    }
   } finally {
     if (generation === cloud.generation) {
       cloud.busy = false;
-      scheduleCloudSave();
+      if (cloud.user && boundToAccount() && cloudLocal.dirty) scheduleCloudSave();
     }
   }
 }
 function scheduleCloudSave() {
-  // Автосохранение в облако отключено — запись только вручную.
   clearTimeout(cloud.timer);
+  if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
+  const run = () => {
+    if (cloud.busy) { scheduleCloudSave(); return; }
+    if (boundToAccount() && cloudLocal.dirty) cloudSave();
+  };
+  cloud.timer = setTimeout(run, 1200);
 }
 async function cloudSave() {
   if (!boundToAccount() || cloud.paused || cloud.busy || !cloudLocal.dirty) return;
   const generation = cloud.generation;
-  const sent = JSON.stringify(state);
   cloud.busy = true;
+  cloud.remote = null;
   try {
     displayCloud('Сохраняем в облако…');
-    let result = await cloudRpc('school_save_state', {
-      expected_revision: cloudLocal.revision,
-      next_data: SchoolModel.validate(JSON.parse(sent))
-    });
-    if (generation !== cloud.generation) return;
-    if (result.outcome === 'conflict') {
-      cloud.paused = true;
-      const raw = await cloudRpc('school_read_state').catch(() => null);
-      if (generation === cloud.generation) {
-        cloud.remote = raw ? { revision: raw.revision, data: SchoolModel.validate(raw.data) } : null;
-        displayCloud('Конфликт версий. Нажмите «Отправить мою копию в облако»');
+    let attempts = 0;
+    while (attempts < 4) {
+      attempts++;
+      const sent = JSON.stringify(state);
+      const result = await cloudRpc('school_save_state', {
+        expected_revision: cloudLocal.revision,
+        next_data: SchoolModel.validate(JSON.parse(sent))
+      });
+      if (generation !== cloud.generation) return;
+      if (result.outcome === 'saved') {
+        cloudLocal.revision = result.revision;
+        cloudLocal.base = JSON.stringify(SchoolModel.validate(JSON.parse(sent)));
+        cloudLocal.dirty = sent !== JSON.stringify(state);
+        cloud.paused = false;
+        storeLocal();
+        displayCloud(cloudLocal.dirty ? 'Сохраняем в облако…' : 'Синхронизировано');
+        if (cloudLocal.dirty) scheduleCloudSave();
+        return;
       }
-      return;
+      if (result.outcome === 'conflict') {
+        // Облако изменил другой пользователь: объединяем правки и сохраняем снова.
+        const raw = await cloudRpc('school_read_state');
+        if (generation !== cloud.generation) return;
+        const remoteData = SchoolModel.validate(raw.data);
+        const base = cloudLocal && cloudLocal.base ? JSON.parse(cloudLocal.base) : emptyDoc();
+        const merged = mergeDocs(base, state, remoteData);
+        state = SchoolModel.validate(merged);
+        cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true, base: JSON.stringify(remoteData) };
+        cloud.paused = false;
+        storeLocal();
+        safeRenderAll();
+        displayCloud('Объединяем изменения и сохраняем…');
+        continue;
+      }
+      throw new Error('Протокол');
     }
-    if (result.outcome !== 'saved') throw new Error('Протокол');
-    cloudLocal.revision = result.revision;
-    cloudLocal.dirty = sent !== JSON.stringify(state);
-    storeLocal();
-    displayCloud(cloudLocal.dirty ? 'Есть изменения — отправьте в облако' : 'Синхронизировано');
+    displayCloud('Не удалось синхронизировать — повторим');
+    setTimeout(() => { if (boundToAccount() && cloudLocal.dirty && !cloud.busy) cloudSave(); }, 5000);
   } catch (e) {
     if (generation === cloud.generation) {
-      cloud.paused = true;
-      displayCloud('Ошибка записи в облако. Проверьте состояние и повторите');
+      cloud.paused = false;
+      displayCloud('Ошибка записи в облако — повторим автоматически');
+      setTimeout(() => { if (boundToAccount() && cloudLocal.dirty && !cloud.busy) cloudSave(); }, 5000);
     }
   } finally {
     if (generation === cloud.generation) {
       cloud.busy = false;
-      scheduleCloudSave();
+      if (boundToAccount() && cloudLocal.dirty) scheduleCloudSave();
     }
   }
 }
@@ -8121,8 +8268,8 @@ async function chooseLocalUpload() {
   if (cloud.busy || !cloud.user) return;
   $('#cloudManage').close();
   const ok = await askConfirm('Отправить локальную копию в облако?',
-    'Данные в облаке будут заменены текущей копией с этого устройства. Если облачная копия нужна, сначала скачайте её кнопкой «Скачать облачную копию».',
-    'Отправить', true);
+    'Ваши изменения будут объединены с облаком и сохранены. Данные других пользователей не потеряются.',
+    'Отправить', false);
   if (!ok) return;
   const generation = cloud.generation;
   cloud.busy = true;
@@ -8136,10 +8283,16 @@ async function chooseLocalUpload() {
     cloud.busy = false;
   }
   if (!raw || generation !== cloud.generation) return;
-  cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true };
+  const remoteData = SchoolModel.validate(raw.data);
+  const base = boundToAccount() && cloudLocal && cloudLocal.base
+    ? JSON.parse(cloudLocal.base)
+    : emptyDoc();
+  state = SchoolModel.validate(mergeDocs(base, state, remoteData));
+  cloudLocal = { scope: cloudScope(), revision: raw.revision, dirty: true, base: JSON.stringify(remoteData) };
   cloud.remote = null;
   cloud.paused = false;
   storeLocal();
+  safeRenderAll();
   await cloudSave();
   if (cloudLocal && !cloudLocal.dirty) toast('Данные отправлены в облако');
 }
